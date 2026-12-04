@@ -259,7 +259,6 @@ function renderDiary(p) {
 		list.innerHTML = `<p style="font-size:13px;color:var(--sub);">No entries logged yet for ${appState.activeProfile}.</p>`;
 		return;
 	}
-	list.innerHTML = p.diary.map(item => {
 	list.innerHTML = '';
 	p.diary.forEach(item => {
 		const dt = new Date(item.ts).toLocaleString([], { month:'short', day:'numeric', year:'numeric', hour:'2-digit', minute:'2-digit' });
