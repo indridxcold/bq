@@ -1,0 +1,1111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="theme-color" content="#18120c" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<title>Bio-Quantum Psi Lab & Diary</title>
+<style>
+	:root {
+		--bg-top: #321808;
+		--bg-bot: #180800;
+		--card: #42240c;
+		--card-hi: #5a3414;
+		--accent: #e6b828;
+		--accent2: #ff7400;
+		--glow: #947c14;
+		--txt: #fff6e0;
+		--sub: #c4a680;
+		--ok: #2ee66b;
+		--danger: #ff4d4d;
+		--radius: 14px;
+		--font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+		--font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+	}
+
+	* { box-sizing: border-box; margin: 0; padding: 0; }
+	body {
+		background: linear-gradient(180deg, var(--bg-top) 0%, var(--bg-bot) 100%);
+		color: var(--txt);
+		font-family: var(--font-sans);
+		min-height: 100vh;
+		padding-bottom: 84px;
+		transition: background 0.3s ease, color 0.3s ease;
+	}
+
+	header {
+		position: sticky;
+		top: 0;
+		z-index: 50;
+		background: rgba(10, 10, 14, 0.78);
+		backdrop-filter: blur(12px);
+		border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+		padding: 12px 16px;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 10px;
+	}
+
+	.brand {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+	}
+	.brand-orb {
+		width: 34px;
+		height: 34px;
+		border-radius: 50%;
+		background: radial-gradient(circle at 30% 30%, var(--accent2), var(--accent), var(--bg-bot));
+		border: 2px solid var(--accent);
+		box-shadow: 0 0 12px var(--glow);
+		display: grid;
+		place-items: center;
+		font-weight: 800;
+		font-family: var(--font-mono);
+		color: var(--bg-bot);
+		font-size: 14px;
+	}
+	.brand h1 {
+		font-size: 16px;
+		letter-spacing: 0.6px;
+		font-weight: 800;
+	}
+	.brand small {
+		display: block;
+		font-size: 11px;
+		color: var(--sub);
+		font-family: var(--font-mono);
+	}
+
+	.controls {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		flex-wrap: wrap;
+	}
+
+	select, button, input, textarea {
+		font-family: inherit;
+		color: var(--txt);
+		background: var(--card);
+		border: 1px solid rgba(255, 255, 255, 0.18);
+		border-radius: 10px;
+		padding: 8px 12px;
+		font-size: 13px;
+		outline: none;
+	}
+	select:focus, input:focus, textarea:focus {
+		border-color: var(--accent);
+	}
+	button {
+		cursor: pointer;
+		font-weight: 600;
+		transition: transform 0.1s ease, background 0.2s ease, border-color 0.2s ease;
+	}
+	button:active { transform: scale(0.97); }
+	button.primary {
+		background: var(--accent);
+		color: #0b0b0f;
+		border-color: var(--accent);
+		font-weight: 700;
+	}
+	button.secondary {
+		background: var(--card-hi);
+		border-color: var(--accent2);
+		color: var(--txt);
+	}
+
+	main {
+		max-width: 960px;
+		margin: 0 auto;
+		padding: 16px;
+		display: grid;
+		gap: 16px;
+	}
+
+	.card {
+		background: var(--card);
+		border: 1px solid rgba(255, 255, 255, 0.12);
+		border-radius: var(--radius);
+		padding: 16px;
+		box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+	}
+	.card-header {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		margin-bottom: 12px;
+		gap: 8px;
+	}
+	.card-title {
+		font-size: 13px;
+		font-family: var(--font-mono);
+		text-transform: uppercase;
+		letter-spacing: 0.8px;
+		color: var(--accent);
+		font-weight: 700;
+	}
+
+	.stats-grid {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+		gap: 12px;
+	}
+	.stat-box {
+		background: var(--bg-bot);
+		border: 1px solid rgba(255, 255, 255, 0.08);
+		border-radius: 12px;
+		padding: 12px;
+	}
+	.stat-label {
+		font-size: 11px;
+		font-family: var(--font-mono);
+		color: var(--sub);
+		margin-bottom: 4px;
+	}
+	.stat-val {
+		font-size: 22px;
+		font-weight: 800;
+		font-family: var(--font-mono);
+		color: var(--txt);
+	}
+	.stat-sub {
+		font-size: 11px;
+		color: var(--accent2);
+		margin-top: 4px;
+		font-family: var(--font-mono);
+	}
+
+	.tabs {
+		position: fixed;
+		bottom: 0;
+		left: 0;
+		right: 0;
+		z-index: 60;
+		background: rgba(10, 10, 14, 0.92);
+		backdrop-filter: blur(14px);
+		border-top: 1px solid rgba(255, 255, 255, 0.14);
+		display: grid;
+		grid-template-columns: repeat(4, 1fr);
+		padding: 6px 8px;
+	}
+	.tab-btn {
+		background: transparent;
+		border: none;
+		color: var(--sub);
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 3px;
+		font-size: 11px;
+		padding: 6px 4px;
+		border-radius: 10px;
+	}
+	.tab-btn.active {
+		color: var(--accent);
+		background: rgba(255, 255, 255, 0.06);
+	}
+	.tab-icon { font-size: 18px; }
+
+	.view { display: none; }
+	.view.active { display: grid; gap: 16px; }
+
+	.tag-row {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 6px;
+		margin: 8px 0;
+	}
+	.tag-chip {
+		background: var(--bg-bot);
+		border: 1px solid rgba(255, 255, 255, 0.15);
+		color: var(--sub);
+		border-radius: 999px;
+		padding: 5px 11px;
+		font-size: 12px;
+		cursor: pointer;
+	}
+	.tag-chip.selected {
+		background: var(--accent);
+		color: #09090d;
+		border-color: var(--accent);
+		font-weight: 700;
+	}
+
+	.diary-entry {
+		background: var(--bg-bot);
+		border-left: 3px solid var(--accent);
+		border-radius: 10px;
+		padding: 12px;
+		margin-bottom: 10px;
+	}
+	.diary-meta {
+		display: flex;
+		justify-content: space-between;
+		font-size: 11px;
+		font-family: var(--font-mono);
+		color: var(--sub);
+		margin-bottom: 6px;
+	}
+	.diary-tags {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 4px;
+		margin-top: 6px;
+	}
+	.mini-pill {
+		font-size: 10px;
+		padding: 2px 7px;
+		border-radius: 6px;
+		background: var(--card-hi);
+		color: var(--accent2);
+		font-family: var(--font-mono);
+	}
+
+	.badge-grid {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+		gap: 10px;
+	}
+	.badge-card {
+		background: var(--bg-bot);
+		border: 1px solid rgba(255, 255, 255, 0.08);
+		border-radius: 12px;
+		padding: 10px;
+		opacity: 0.45;
+		display: flex;
+		flex-direction: column;
+		gap: 4px;
+	}
+	.badge-card.unlocked {
+		opacity: 1;
+		border-color: var(--accent);
+		box-shadow: inset 0 0 14px rgba(255, 215, 0, 0.08);
+	}
+	.badge-code {
+		font-family: var(--font-mono);
+		font-weight: 800;
+		font-size: 12px;
+		color: var(--accent2);
+	}
+	.badge-title {
+		font-size: 12px;
+		font-weight: 700;
+	}
+	.badge-desc {
+		font-size: 11px;
+		color: var(--sub);
+	}
+
+	.chart-wrap {
+		width: 100%;
+		background: var(--bg-bot);
+		border-radius: 12px;
+		padding: 12px;
+		border: 1px solid rgba(255, 255, 255, 0.08);
+	}
+	svg { width: 100%; height: auto; display: block; }
+
+	.modal-backdrop {
+		position: fixed;
+		inset: 0;
+		background: rgba(0, 0, 0, 0.78);
+		backdrop-filter: blur(6px);
+		z-index: 100;
+		display: none;
+		place-items: center;
+		padding: 16px;
+	}
+	.modal-backdrop.open { display: grid; }
+	.modal {
+		background: var(--card);
+		border: 2px solid var(--accent);
+		border-radius: 16px;
+		max-width: 460px;
+		width: 100%;
+		padding: 20px;
+		box-shadow: 0 16px 48px rgba(0, 0, 0, 0.65);
+	}
+
+	#mirrorCanvas {
+		width: 100%;
+		max-width: 640px;
+		aspect-ratio: 4 / 3;
+		background: #000;
+		border: 2px solid var(--accent);
+		border-radius: 10px;
+		image-rendering: pixelated;
+		display: block;
+		margin: 10px auto 0;
+	}
+
+	.toast {
+		position: fixed;
+		top: 72px;
+		right: 16px;
+		z-index: 120;
+		background: var(--card-hi);
+		border: 1px solid var(--accent);
+		color: var(--txt);
+		padding: 10px 14px;
+		border-radius: 10px;
+		font-size: 13px;
+		box-shadow: 0 8px 20px rgba(0,0,0,0.45);
+		display: none;
+	}
+</style>
+</head>
+<body>
+
+<header>
+	<div class="brand">
+		<div class="brand-orb">Ψ</div>
+		<div>
+			<h1>BIO-QUANTUM LAB</h1>
+			<small id="rankSubtitle">LV.1 NOVICE • QR &amp; SERIAL DIARY</small>
+		</div>
+	</div>
+	<div class="controls">
+		<select id="profileSelect" aria-label="Select Profile"></select>
+		<select id="themeSelect" aria-label="Select Theme">
+			<option value="0">Brass &amp; Walnut</option>
+			<option value="1">Astral Indigo</option>
+			<option value="2">Botanical Lab</option>
+			<option value="3">Aether Obsidian</option>
+			<option value="4">Night Crimson</option>
+			<option value="5">Bio-Lagoon</option>
+			<option value="6">Psy Purple</option>
+		</select>
+	</div>
+</header>
+
+<main>
+	<section id="view-dashboard" class="view active">
+		<div class="card">
+			<div class="card-header">
+				<span class="card-title">Subject Telemetry Passport</span>
+				<button class="primary" onclick="openManualSyncModal()">+ Paste / Scan QR</button>
+			</div>
+			<div class="stats-grid">
+				<div class="stat-box">
+					<div class="stat-label">TOTAL RUNS</div>
+					<div class="stat-val" id="statRuns">0</div>
+					<div class="stat-sub" id="statRank">LV.1 NOVICE</div>
+				</div>
+				<div class="stat-box">
+					<div class="stat-label">ZENER PRECOG BEST</div>
+					<div class="stat-val" id="statZener">0/25</div>
+					<div class="stat-sub" id="statZenerZ">Z: -2.50σ (Chance 5)</div>
+				</div>
+				<div class="stat-box">
+					<div class="stat-label">PEAR DRIFT PEAK</div>
+					<div class="stat-val" id="statPear">+0.00σ</div>
+					<div class="stat-sub" id="statPearNote">95% Gate: +1.96σ</div>
+				</div>
+				<div class="stat-box">
+					<div class="stat-label">BINARY PSI BEST</div>
+					<div class="stat-val" id="statBin">0/24</div>
+					<div class="stat-sub" id="statBinZ">Z: -4.90σ (Chance 12)</div>
+				</div>
+			</div>
+		</div>
+
+		<div class="card">
+			<div class="card-header">
+				<span class="card-title">Longitudinal Sync &amp; Session Drift</span>
+				<span style="font-size:11px;color:var(--sub);font-family:var(--font-mono);" id="syncCountLabel">0 Syncs</span>
+			</div>
+			<div class="chart-wrap">
+				<svg id="driftChart" viewBox="0 0 600 180" preserveAspectRatio="none"></svg>
+			</div>
+		</div>
+
+		<div class="card">
+			<div class="card-header">
+				<span class="card-title">Condition Correlation Insights</span>
+			</div>
+			<p id="correlationInsight" style="font-size:13px;color:var(--sub);line-height:1.5;">
+				Log subjective tags (e.g., Deep Calm, Evening, Binaural) in your Researcher Diary to discover which mental states produce your strongest quantum deviations.
+			</p>
+		</div>
+	</section>
+
+	<section id="view-diary" class="view">
+		<div class="card">
+			<div class="card-header">
+				<span class="card-title">New Researcher Reflection Log</span>
+			</div>
+			<div style="display:grid;gap:10px;">
+				<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+					<select id="logExp">
+						<option value="Zener Precognition">Zener Precognition</option>
+						<option value="PEAR Candle / Wave">PEAR Candle / Wave</option>
+						<option value="Binary Psi Field">Binary Psi Field</option>
+						<option value="Meditation / Calibration">Meditation / Calibration</option>
+					</select>
+					<input type="number" step="0.01" id="logZScore" placeholder="Z-Score / Sigma (e.g. 1.85)" />
+				</div>
+				<div>
+					<div style="font-size:11px;color:var(--sub);font-family:var(--font-mono);margin-bottom:4px;">SUBJECTIVE STATE &amp; CONDITIONS:</div>
+					<div class="tag-row" id="tagSelector">
+						<span class="tag-chip" data-tag="Deep Calm">Deep Calm</span>
+						<span class="tag-chip" data-tag="Lucid Focus">Lucid Focus</span>
+						<span class="tag-chip" data-tag="Morning">Morning</span>
+						<span class="tag-chip" data-tag="Evening">Evening</span>
+						<span class="tag-chip" data-tag="Dark-Focus Mode">Dark-Focus Mode</span>
+						<span class="tag-chip" data-tag="Rested">Rested</span>
+						<span class="tag-chip" data-tag="Fatigued">Fatigued</span>
+						<span class="tag-chip" data-tag="Caffeine">Caffeine</span>
+					</div>
+				</div>
+				<textarea id="logNotes" rows="3" placeholder="Record meditation technique, mental imagery, environmental notes, or subjective impressions..."></textarea>
+				<button class="primary" onclick="saveDiaryEntry()">Save Diary Entry</button>
+			</div>
+		</div>
+
+		<div class="card">
+			<div class="card-header">
+				<span class="card-title">Session History &amp; Sync Logs</span>
+			</div>
+			<div id="diaryList"></div>
+		</div>
+	</section>
+
+	<section id="view-trophies" class="view">
+		<div class="card">
+			<div class="card-header">
+				<span class="card-title">18-Badge Quantum Trophy Case</span>
+				<span id="trophyProgress" style="font-size:12px;font-family:var(--font-mono);color:var(--accent2);">0 / 18 Unlocked</span>
+			</div>
+			<div class="badge-grid" id="badgeGrid"></div>
+		</div>
+	</section>
+
+	<section id="view-hardware" class="view">
+		<div class="card">
+			<div class="card-header">
+				<span class="card-title">ESP32-S3 USB Web Serial Link (Desktop Chrome/Edge)</span>
+			</div>
+			<p style="font-size:13px;color:var(--sub);margin-bottom:12px;line-height:1.5;">
+				Connect your ESP32-S3 handheld via USB-C to import <code>CSV_EXPORT</code> lines automatically or press <strong>[P]</strong> on the console to stream a live 2× screen mirror.
+			</p>
+			<div style="display:flex;flex-wrap:wrap;gap:8px;">
+				<button class="primary" id="btnSerialConnect" onclick="connectWebSerial()">Connect Handheld USB</button>
+				<button class="secondary" id="btnRequestFrame" onclick="sendSerialCmd('p')" disabled>Capture Live Screen [P]</button>
+			</div>
+			<canvas id="mirrorCanvas" width="320" height="240"></canvas>
+		</div>
+
+		<div class="card">
+			<div class="card-header">
+				<span class="card-title">Local Data Sovereignty &amp; Backup</span>
+			</div>
+			<p style="font-size:13px;color:var(--sub);margin-bottom:12px;line-height:1.5;">
+				All profiles, synced QR snapshots, and diary reflections are stored privately on this device. Export JSON or CSV backups anytime.
+			</p>
+			<div style="display:flex;flex-wrap:wrap;gap:8px;">
+				<button class="secondary" onclick="exportJSON()">Export JSON Backup</button>
+				<button class="secondary" onclick="exportCSV()">Export Diary CSV</button>
+				<button onclick="document.getElementById('importFile').click()">Restore JSON</button>
+				<input type="file" id="importFile" accept=".json" style="display:none" onchange="importJSON(event)" />
+			</div>
+		</div>
+	</section>
+</main>
+
+<nav class="tabs">
+	<button class="tab-btn active" onclick="switchTab('dashboard', this)">
+		<span class="tab-icon">◈</span><span>Passport</span>
+	</button>
+	<button class="tab-btn" onclick="switchTab('diary', this)">
+		<span class="tab-icon">✎</span><span>Diary</span>
+	</button>
+	<button class="tab-btn" onclick="switchTab('trophies', this)">
+		<span class="tab-icon">★</span><span>Trophies</span>
+	</button>
+	<button class="tab-btn" onclick="switchTab('hardware', this)">
+		<span class="tab-icon">⚡</span><span>Link &amp; Data</span>
+	</button>
+</nav>
+
+<div class="modal-backdrop" id="syncModal">
+	<div class="modal">
+		<div class="card-header">
+			<span class="card-title" id="syncModalTitle">Quantum QR Sync</span>
+			<button onclick="closeSyncModal()" style="padding:4px 9px;">✕</button>
+		</div>
+		<div id="syncModalBody" style="display:grid;gap:10px;"></div>
+	</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const THEMES = [
+	{ bgTop:'#321808', bgBot:'#180800', card:'#42240c', cardHi:'#5a3414', accent:'#e6b828', accent2:'#ff7400', glow:'#947c14', txt:'#fff6e0', sub:'#c4a680' },
+	{ bgTop:'#100830', bgBot:'#080018', card:'#201050', cardHi:'#302080', accent:'#3ad6ff', accent2:'#d81eff', glow:'#6030c0', txt:'#ffffff', sub:'#9c9ac8' },
+	{ bgTop:'#003810', bgBot:'#001c08', card:'#085420', cardHi:'#107430', accent:'#28fc48', accent2:'#ffdc00', glow:'#109c28', txt:'#e0ffff', sub:'#88bc88' },
+	{ bgTop:'#080810', bgBot:'#000000', card:'#101420', cardHi:'#182838', accent:'#00ffff', accent2:'#ffd400', glow:'#007480', txt:'#ffffff', sub:'#888e88' },
+	{ bgTop:'#200000', bgBot:'#000000', card:'#500000', cardHi:'#900000', accent:'#ff0000', accent2:'#ff4c00', glow:'#e00000', txt:'#ffece8', sub:'#a80000' },
+	{ bgTop:'#084810', bgBot:'#002438', card:'#085028', cardHi:'#107840', accent:'#88fc00', accent2:'#00ffff', glow:'#009a90', txt:'#e0ffff', sub:'#7ad2b0' },
+	{ bgTop:'#200010', bgBot:'#000000', card:'#300020', cardHi:'#500038', accent:'#b800ff', accent2:'#ff00d8', glow:'#6000a0', txt:'#f4ffff', sub:'#a082c8' }
+];
+
+const BADGES = [
+	{ code:'1st', title:'FIRST SPARK', desc:'Complete 1st quantum run' },
+	{ code:'10x', title:'LAB INITIATE', desc:'Complete 10 total runs' },
+	{ code:'25x', title:'ADEPT RESEARCHER', desc:'Complete 25 total runs' },
+	{ code:'50x', title:'QUANTUM VETERAN', desc:'Complete 50 total runs' },
+	{ code:'100', title:'GRAND ORACLE', desc:'Complete 100 total runs' },
+	{ code:'3/d', title:'FOCUSED TRIO', desc:'Complete 3 runs in 1 day' },
+	{ code:'7/d', title:'DEEP IMMERSION', desc:'Complete 7 runs in 1 day' },
+	{ code:'30d', title:'LUNAR CYCLE', desc:'Log 30 runs in 30 days' },
+	{ code:'365', title:'SOLAR YEAR', desc:'Use daily for 365 days' },
+	{ code:'Z+1', title:'INTUITION LIFT', desc:'Score 7/25+ on Zener Cards' },
+	{ code:'Z+2', title:'PRECOG LOCK', desc:'Score 9/25+ on Zener (Top 5%)' },
+	{ code:'Z+3', title:'THIRD EYE OPEN', desc:'Score 11/25+ on Zener (Z +3.0)' },
+	{ code:'P+1', title:'GENTLE PULL', desc:'Reach +1.00 Sigma on PEAR' },
+	{ code:'P+2', title:'FIELD LOCK', desc:'Reach +1.96 Sigma on PEAR' },
+	{ code:'B15', title:'LOTUS BLOOM', desc:'Score 15/24+ on Binary Psi' },
+	{ code:'B17', title:'SOLAR SOVEREIGN', desc:'Score 17/24+ on Binary Psi' },
+	{ code:'INV', title:'SHADOW SHIFT', desc:'Hit Inverse Polarity (Z -1.65)' },
+	{ code:'TRI', title:'TRIAD SEEKER', desc:'Complete all 3 experiment labs' }
+];
+
+const STORAGE_KEY = 'bq_lab_state_v1';
+let appState = {
+	theme: 0,
+	activeProfile: 'CALEB',
+	profiles: {
+		'CALEB': { runs: 0, zenerBest: 0, pearBest: 0.0, binBest: 0, syncs: [], diary: [] }
+	}
+};
+
+function loadState() {
+	try {
+		const raw = localStorage.getItem(STORAGE_KEY);
+		if (raw) appState = Object.assign(appState, JSON.parse(raw));
+	} catch (e) {}
+}
+
+function saveState() {
+	localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+}
+
+function showToast(msg) {
+	const el = document.getElementById('toast');
+	el.textContent = msg;
+	el.style.display = 'block';
+	clearTimeout(window._toastTimer);
+	window._toastTimer = setTimeout(() => { el.style.display = 'none'; }, 3400);
+}
+
+function applyTheme(idx) {
+	appState.theme = Number(idx) || 0;
+	const t = THEMES[appState.theme];
+	const r = document.documentElement.style;
+	r.setProperty('--bg-top', t.bgTop);
+	r.setProperty('--bg-bot', t.bgBot);
+	r.setProperty('--card', t.card);
+	r.setProperty('--card-hi', t.cardHi);
+	r.setProperty('--accent', t.accent);
+	r.setProperty('--accent2', t.accent2);
+	r.setProperty('--glow', t.glow);
+	r.setProperty('--txt', t.txt);
+	r.setProperty('--sub', t.sub);
+	document.getElementById('themeSelect').value = String(appState.theme);
+	saveState();
+}
+
+function ensureProfile(name) {
+	const clean = (name || 'CALEB').trim().toUpperCase().slice(0, 12);
+	if (!appState.profiles[clean]) {
+		appState.profiles[clean] = { runs: 0, zenerBest: 0, pearBest: 0.0, binBest: 0, syncs: [], diary: [] };
+	}
+	return clean;
+}
+
+function parsePayloadString(raw) {
+	if (!raw) return null;
+	let str = raw.trim();
+	if (str.includes('?d=')) {
+		str = decodeURIComponent(str.split('?d=')[1].split('&')[0]);
+	}
+	if (str.startsWith('BQLAB|')) {
+		const parts = str.split('|');
+		if (parts.length < 6) return null;
+		return {
+			name: parts[1],
+			runs: parseInt(parts[2].replace(/\D/g, ''), 10) || 0,
+			zenerBest: parseInt(parts[3].split(':')[1], 10) || 0,
+			pearBest: parseFloat(parts[4].split(':')[1]) || 0,
+			binBest: parseInt(parts[5].split(':')[1], 10) || 0
+		};
+	}
+	const parts = str.split('|');
+	if (parts.length >= 5) {
+		return {
+			name: parts[0],
+			runs: parseInt(parts[1], 10) || 0,
+			zenerBest: parseInt(parts[2], 10) || 0,
+			pearBest: parseFloat(parts[3]) || 0,
+			binBest: parseInt(parts[4], 10) || 0
+		};
+	}
+	return null;
+}
+
+function applyParsedSync(data, noteText = '') {
+	const name = ensureProfile(data.name);
+	appState.activeProfile = name;
+	const p = appState.profiles[name];
+	const prevRuns = p.runs;
+
+	p.runs = Math.max(p.runs, data.runs);
+	p.zenerBest = Math.max(p.zenerBest, data.zenerBest);
+	p.pearBest = Math.max(p.pearBest, data.pearBest);
+	p.binBest = Math.max(p.binBest, data.binBest);
+
+	const bestZ = Math.max(
+		(p.zenerBest - 5) / 2,
+		p.pearBest,
+		(p.binBest - 12) / 2.4495
+	);
+
+	p.syncs.push({
+		ts: new Date().toISOString(),
+		runs: p.runs,
+		deltaRuns: Math.max(0, data.runs - prevRuns),
+		zenerBest: p.zenerBest,
+		pearBest: p.pearBest,
+		binBest: p.binBest,
+		peakZ: Number(bestZ.toFixed(2))
+	});
+
+	if (noteText.trim()) {
+		p.diary.unshift({
+			ts: new Date().toISOString(),
+			exp: 'Handheld QR Sync',
+			zScore: Number(bestZ.toFixed(2)),
+			tags: ['QR Sync'],
+			notes: noteText.trim()
+		});
+	}
+
+	saveState();
+	renderAll();
+	showToast(`Synced ${name} (${p.runs} runs)`);
+}
+
+function checkIncomingURL() {
+	const params = new URLSearchParams(window.location.search);
+	const d = params.get('d');
+	if (!d) return;
+	const parsed = parsePayloadString(d);
+	if (parsed) {
+		window.history.replaceState({}, document.title, window.location.pathname);
+		openConfirmSyncModal(parsed);
+	}
+}
+
+function openConfirmSyncModal(parsed) {
+	document.getElementById('syncModalTitle').textContent = 'Incoming Handheld QR Sync';
+	document.getElementById('syncModalBody').innerHTML = `
+		<div class="stat-box">
+			<div class="stat-label">SUBJECT PROFILE</div>
+			<div class="stat-val" style="font-size:18px;">${parsed.name}</div>
+			<div class="stat-sub">Runs: ${parsed.runs} • Zener: ${parsed.zenerBest}/25 • PEAR: ${parsed.pearBest >= 0 ? '+' : ''}${parsed.pearBest.toFixed(2)}σ • Bin: ${parsed.binBest}/24</div>
+		</div>
+		<textarea id="quickSyncNote" rows="3" placeholder="Optional diary note for this session (e.g., focus technique, mood, time of day)..."></textarea>
+		<button class="primary" id="confirmSyncBtn">Import to Profile &amp; Save</button>
+	`;
+	document.getElementById('confirmSyncBtn').onclick = () => {
+		const note = document.getElementById('quickSyncNote').value;
+		applyParsedSync(parsed, note);
+		closeSyncModal();
+	};
+	document.getElementById('syncModal').classList.add('open');
+}
+
+function openManualSyncModal() {
+	document.getElementById('syncModalTitle').textContent = 'Paste QR Link or Payload';
+	document.getElementById('syncModalBody').innerHTML = `
+		<p style="font-size:12px;color:var(--sub);">Paste a scanned QR URL or payload string (e.g. <code>CALEB|14|9|2.10|16</code>):</p>
+		<input type="text" id="manualQrInput" placeholder="CALEB|14|9|2.10|16" />
+		<textarea id="manualSyncNote" rows="2" placeholder="Optional reflection note..."></textarea>
+		<button class="primary" onclick="submitManualSync()">Import Data</button>
+	`;
+	document.getElementById('syncModal').classList.add('open');
+}
+
+function submitManualSync() {
+	const raw = document.getElementById('manualQrInput').value;
+	const note = document.getElementById('manualSyncNote').value;
+	const parsed = parsePayloadString(raw);
+	if (!parsed) {
+		showToast('Invalid QR format');
+		return;
+	}
+	applyParsedSync(parsed, note);
+	closeSyncModal();
+}
+
+function closeSyncModal() {
+	document.getElementById('syncModal').classList.remove('open');
+}
+
+function getRankTitle(runs) {
+	if (runs >= 100) return 'LV.5 SAGE';
+	if (runs >= 50) return 'LV.4 ORACLE';
+	if (runs >= 20) return 'LV.3 ADEPT';
+	if (runs >= 5) return 'LV.2 SEEKER';
+	return 'LV.1 NOVICE';
+}
+
+function evaluateUnlockedBadges(p) {
+	const unlocked = new Set();
+	if (p.runs >= 1) unlocked.add(0);
+	if (p.runs >= 10) unlocked.add(1);
+	if (p.runs >= 25) unlocked.add(2);
+	if (p.runs >= 50) unlocked.add(3);
+	if (p.runs >= 100) unlocked.add(4);
+	if (p.zenerBest >= 7) unlocked.add(9);
+	if (p.zenerBest >= 9) unlocked.add(10);
+	if (p.zenerBest >= 11) unlocked.add(11);
+	if (p.pearBest >= 1.0) unlocked.add(12);
+	if (p.pearBest >= 1.96) unlocked.add(13);
+	if (p.binBest >= 15) unlocked.add(14);
+	if (p.binBest >= 17) unlocked.add(15);
+	if (p.zenerBest > 0 && p.pearBest !== 0 && p.binBest > 0) unlocked.add(17);
+	p.diary.forEach(d => {
+		if (d.zScore <= -1.65) unlocked.add(16);
+	});
+	return unlocked;
+}
+
+function renderAll() {
+	const sel = document.getElementById('profileSelect');
+	sel.innerHTML = '';
+	Object.keys(appState.profiles).forEach(name => {
+		const opt = document.createElement('option');
+		opt.value = name;
+		opt.textContent = name;
+		if (name === appState.activeProfile) opt.selected = true;
+		sel.appendChild(opt);
+	});
+
+	const p = appState.profiles[appState.activeProfile];
+	const rank = getRankTitle(p.runs);
+	document.getElementById('rankSubtitle').textContent = `${rank} • ${appState.activeProfile}`;
+	document.getElementById('statRuns').textContent = p.runs;
+	document.getElementById('statRank').textContent = rank;
+
+	const zenZ = ((p.zenerBest - 5) / 2).toFixed(2);
+	document.getElementById('statZener').textContent = `${p.zenerBest}/25`;
+	document.getElementById('statZenerZ').textContent = `Best Z: ${zenZ >= 0 ? '+' : ''}${zenZ}σ`;
+
+	document.getElementById('statPear').textContent = `${p.pearBest >= 0 ? '+' : ''}${p.pearBest.toFixed(2)}σ`;
+
+	const binZ = ((p.binBest - 12) / 2.4495).toFixed(2);
+	document.getElementById('statBin').textContent = `${p.binBest}/24`;
+	document.getElementById('statBinZ').textContent = `Best Z: ${binZ >= 0 ? '+' : ''}${binZ}σ`;
+
+	renderChart(p);
+	renderDiary(p);
+	renderTrophies(p);
+	renderCorrelations(p);
+}
+
+function renderChart(p) {
+	const svg = document.getElementById('driftChart');
+	const points = p.diary.slice().reverse().map(d => d.zScore);
+	document.getElementById('syncCountLabel').textContent = `${p.syncs.length} QR Syncs • ${p.diary.length} Logs`;
+
+	const midY = 95;
+	const gateY = midY - 1.96 * 22;
+	let html = `
+		<line x1="20" y1="${gateY}" x2="580" y2="${gateY}" stroke="var(--accent2)" stroke-dasharray="4 4" stroke-width="1" />
+		<text x="515" y="${gateY - 4}" fill="var(--accent2)" font-size="10" font-family="monospace">+1.96σ (95%)</text>
+		<line x1="20" y1="${midY}" x2="580" y2="${midY}" stroke="var(--sub)" stroke-opacity="0.45" stroke-width="1" />
+		<text x="24" y="${midY - 4}" fill="var(--sub)" font-size="10" font-family="monospace">0.00σ Baseline</text>
+	`;
+
+	if (points.length >= 2) {
+		const coords = points.map((z, i) => {
+			const x = 25 + (i * 550) / (points.length - 1);
+			const y = Math.max(16, Math.min(168, midY - z * 22));
+			return `${x},${y}`;
+		});
+		html += `<polyline fill="none" stroke="var(--accent)" stroke-width="3" points="${coords.join(' ')}" />`;
+		coords.forEach(pt => {
+			const [cx, cy] = pt.split(',');
+			html += `<circle cx="${cx}" cy="${cy}" r="4" fill="var(--accent2)" />`;
+		});
+	} else {
+		html += `<text x="175" y="135" fill="var(--sub)" font-size="12" font-family="monospace">Log 2+ sessions to plot longitudinal Z-curve</text>`;
+	}
+	svg.innerHTML = html;
+}
+
+function saveDiaryEntry() {
+	const exp = document.getElementById('logExp').value;
+	const zScore = parseFloat(document.getElementById('logZScore').value) || 0;
+	const notes = document.getElementById('logNotes').value.trim();
+	const tags = Array.from(document.querySelectorAll('#tagSelector .tag-chip.selected')).map(el => el.dataset.tag);
+
+	const p = appState.profiles[appState.activeProfile];
+	p.diary.unshift({
+		ts: new Date().toISOString(),
+		exp,
+		zScore,
+		tags,
+		notes: notes || '(No written note)'
+	});
+
+	document.getElementById('logZScore').value = '';
+	document.getElementById('logNotes').value = '';
+	document.querySelectorAll('#tagSelector .tag-chip.selected').forEach(el => el.classList.remove('selected'));
+
+	saveState();
+	renderAll();
+	showToast('Diary entry saved');
+}
+
+function renderDiary(p) {
+	const list = document.getElementById('diaryList');
+	if (!p.diary.length) {
+		list.innerHTML = `<p style="font-size:13px;color:var(--sub);">No entries logged yet for ${appState.activeProfile}.</p>`;
+		return;
+	}
+	list.innerHTML = p.diary.map(item => {
+		const dt = new Date(item.ts).toLocaleString([], { month:'short', day:'numeric', hour:'2-digit', minute:'2-digit' });
+		const pills = (item.tags || []).map(t => `<span class="mini-pill">${t}</span>`).join('');
+		return `
+			<div class="diary-entry">
+				<div class="diary-meta">
+					<span>${item.exp} • Z: ${item.zScore >= 0 ? '+' : ''}${item.zScore.toFixed(2)}σ</span>
+					<span>${dt}</span>
+				</div>
+				<div style="font-size:13px;line-height:1.45;">${item.notes}</div>
+				<div class="diary-tags">${pills}</div>
+			</div>
+		`;
+	}).join('');
+}
+
+function renderCorrelations(p) {
+	const el = document.getElementById('correlationInsight');
+	const tagStats = {};
+	p.diary.forEach(entry => {
+		(entry.tags || []).forEach(tag => {
+			if (!tagStats[tag]) tagStats[tag] = { sum: 0, count: 0 };
+			tagStats[tag].sum += entry.zScore;
+			tagStats[tag].count += 1;
+		});
+	});
+	const ranked = Object.entries(tagStats)
+		.map(([tag, s]) => ({ tag, avg: s.sum / s.count, count: s.count }))
+		.sort((a, b) => b.avg - a.avg);
+
+	if (!ranked.length) {
+		el.textContent = 'Log subjective tags in your Researcher Diary to discover which mental states produce your strongest quantum deviations.';
+		return;
+	}
+	const top = ranked[0];
+	el.innerHTML = `Top Resonant Condition: <strong>${top.tag}</strong> across ${top.count} logged session(s) with an average deviation of <strong>${top.avg >= 0 ? '+' : ''}${top.avg.toFixed(2)}σ</strong>.`;
+}
+
+function renderTrophies(p) {
+	const unlocked = evaluateUnlockedBadges(p);
+	document.getElementById('trophyProgress').textContent = `${unlocked.size} / 18 Unlocked`;
+	document.getElementById('badgeGrid').innerHTML = BADGES.map((b, i) => `
+		<div class="badge-card ${unlocked.has(i) ? 'unlocked' : ''}">
+			<div class="badge-code">[${b.code}] ${unlocked.has(i) ? 'UNLOCKED' : 'LOCKED'}</div>
+			<div class="badge-title">${b.title}</div>
+			<div class="badge-desc">${b.desc}</div>
+		</div>
+	`).join('');
+}
+
+function switchTab(name, btn) {
+	document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+	document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+	document.getElementById(`view-${name}`).classList.add('active');
+	btn.classList.add('active');
+}
+
+let serialPort = null, serialWriter = null;
+async function connectWebSerial() {
+	if (!('serial' in navigator)) {
+		showToast('Web Serial requires desktop Chrome or Edge');
+		return;
+	}
+	try {
+		serialPort = await navigator.serial.requestPort();
+		await serialPort.open({ baudRate: 115200 });
+		serialWriter = serialPort.writable.getWriter();
+		document.getElementById('btnSerialConnect').textContent = 'Connected (115200)';
+		document.getElementById('btnRequestFrame').disabled = false;
+		showToast('ESP32-S3 Connected via USB');
+		readSerialLoop();
+	} catch (e) {
+		showToast('Serial connection canceled');
+	}
+}
+
+async function sendSerialCmd(ch) {
+	if (!serialWriter) return;
+	await serialWriter.write(new TextEncoder().encode(ch));
+}
+
+async function readSerialLoop() {
+	const reader = serialPort.readable.getReader();
+	let buffer = new Uint8Array(0);
+	const FRAME_BYTES = 320 * 240 * 2;
+	const startMarker = new TextEncoder().encode('FRAME_START\r\n');
+
+	while (true) {
+		const { value, done } = await reader.read();
+		if (done) break;
+		const merged = new Uint8Array(buffer.length + value.length);
+		merged.set(buffer);
+		merged.set(value, buffer.length);
+		buffer = merged;
+
+		const textPreview = new TextDecoder().decode(buffer);
+		if (textPreview.includes('CSV_EXPORT,')) {
+			const lines = textPreview.split('\n');
+			lines.forEach(line => {
+				if (line.startsWith('CSV_EXPORT,')) {
+					const parts = line.trim().split(',');
+					if (parts.length >= 6) {
+						applyParsedSync({
+							name: parts[1],
+							runs: parseInt(parts[2].split(':')[1], 10) || 0,
+							zenerBest: parseInt(parts[3].split(':')[1], 10) || 0,
+							pearBest: parseFloat(parts[4].split(':')[1]) || 0,
+							binBest: parseInt(parts[5].split(':')[1], 10) || 0
+						}, 'Imported via USB Serial CSV');
+					}
+				}
+			});
+			buffer = new Uint8Array(0);
+		}
+
+		const idx = findSubarray(buffer, startMarker);
+		if (idx !== -1 && buffer.length >= idx + startMarker.length + FRAME_BYTES) {
+			const frameData = buffer.slice(idx + startMarker.length, idx + startMarker.length + FRAME_BYTES);
+			renderRGB565Frame(frameData);
+			buffer = buffer.slice(idx + startMarker.length + FRAME_BYTES);
+		}
+	}
+}
+
+function findSubarray(haystack, needle) {
+	for (let i = 0; i <= haystack.length - needle.length; i++) {
+		let ok = true;
+		for (let j = 0; j < needle.length; j++) {
+			if (haystack[i + j] !== needle[j]) { ok = false; break; }
+		}
+		if (ok) return i;
+	}
+	return -1;
+}
+
+function renderRGB565Frame(bytes) {
+	const canvas = document.getElementById('mirrorCanvas');
+	const ctx = canvas.getContext('2d');
+	const img = ctx.createImageData(320, 240);
+	for (let i = 0; i < 320 * 240; i++) {
+		const lo = bytes[i * 2];
+		const hi = bytes[i * 2 + 1];
+		const c = (hi << 8) | lo;
+		img.data[i * 4]     = ((c >> 11) & 0x1F) * 255 / 31;
+		img.data[i * 4 + 1] = ((c >> 5) & 0x3F) * 255 / 63;
+		img.data[i * 4 + 2] = (c & 0x1F) * 255 / 31;
+		img.data[i * 4 + 3] = 255;
+	}
+	ctx.putImageData(img, 0, 0);
+	showToast('2x Live Frame Captured');
+}
+
+function exportJSON() {
+	const blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' });
+	const a = document.createElement('a');
+	a.href = URL.createObjectURL(blob);
+	a.download = `bioquantum-diary-${appState.activeProfile.toLowerCase()}.json`;
+	a.click();
+}
+
+function exportCSV() {
+	const p = appState.profiles[appState.activeProfile];
+	const rows = [['Timestamp', 'Profile', 'Experiment', 'ZScore', 'Tags', 'Notes']];
+	p.diary.forEach(d => {
+		rows.push([d.ts, appState.activeProfile, d.exp, d.zScore, (d.tags || []).join(';'), `"${(d.notes || '').replace(/"/g, '""')}"`]);
+	});
+	const blob = new Blob([rows.map(r => r.join(',')).join('\n')], { type: 'text/csv' });
+	const a = document.createElement('a');
+	a.href = URL.createObjectURL(blob);
+	a.download = `bioquantum-diary-${appState.activeProfile.toLowerCase()}.csv`;
+	a.click();
+}
+
+function importJSON(e) {
+	const file = e.target.files[0];
+	if (!file) return;
+	const reader = new FileReader();
+	reader.onload = () => {
+		try {
+			appState = JSON.parse(reader.result);
+			saveState();
+			applyTheme(appState.theme);
+			renderAll();
+			showToast('Backup restored');
+		} catch (err) {
+			showToast('Invalid JSON file');
+		}
+	};
+	reader.readAsText(file);
+}
+
+(function initPWA() {
+	const manifest = {
+		name: 'Bio-Quantum Psi Lab & Diary',
+		short_name: 'BioQuantum',
+		start_url: './',
+		display: 'standalone',
+		background_color: '#180800',
+		theme_color: '#180800',
+		icons: [{
+			src: 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="40" fill="%23180800"/><circle cx="96" cy="96" r="72" fill="none" stroke="%23e6b828" stroke-width="10"/><text x="96" y="122" font-size="88" text-anchor="middle" fill="%23e6b828" font-family="serif">Ψ</text></svg>',
+			sizes: '192x192',
+			type: 'image/svg+xml'
+		}]
+	};
+	const link = document.createElement('link');
+	link.rel = 'manifest';
+	link.href = URL.createObjectURL(new Blob([JSON.stringify(manifest)], { type: 'application/json' }));
+	document.head.appendChild(link);
+})();
+
+document.getElementById('themeSelect').addEventListener('change', e => applyTheme(e.target.value));
+document.getElementById('profileSelect').addEventListener('change', e => {
+	appState.activeProfile = e.target.value;
+	saveState();
+	renderAll();
+});
+document.querySelectorAll('#tagSelector .tag-chip').forEach(chip => {
+	chip.addEventListener('click', () => chip.classList.toggle('selected'));
+});
+
+loadState();
+applyTheme(appState.theme);
+renderAll();
+checkIncomingURL();
+</script>
+</body>
+</html>
