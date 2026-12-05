@@ -94,6 +94,75 @@ function createManualProfile() {
 	showToast(`Switched to ${clean}`);
 }
 
+function computeSipTag6(msg) {
+	const MASK = 0xFFFFFFFFFFFFFFFFn;
+	let v0 = 0x42515F5A454E4552n ^ 0x736f6d6570736575n;
+	let v1 = 0x5F48575F4B455936n ^ 0x646f72616e646f6dn;
+	let v2 = 0x42515F5A454E4552n ^ 0x6c7967656e657261n;
+	let v3 = 0x5F48575F4B455936n ^ 0x7465646279746573n;
+
+	const rotl = (x, b) => ((x << b) | (x >> (64n - b))) & MASK;
+	const sipRound = () => {
+		v0 = (v0 + v1) & MASK; v1 = rotl(v1, 13n) ^ v0; v0 = rotl(v0, 32n);
+		v2 = (v2 + v3) & MASK; v3 = rotl(v3, 16n) ^ v2;
+		v0 = (v0 + v3) & MASK; v3 = rotl(v3, 21n) ^ v0;
+		v2 = (v2 + v1) & MASK; v1 = rotl(v1, 17n) ^ v2; v2 = rotl(v2, 32n);
+	};
+
+	const bytes = new TextEncoder().encode(msg);
+	const blocks = Math.floor(bytes.length / 8);
+	for (let i = 0; i < blocks; i++) {
+		let m = 0n;
+		for (let j = 0; j < 8; j++) m |= BigInt(bytes[i * 8 + j]) << BigInt(j * 8);
+		v3 ^= m;
+		sipRound(); sipRound();
+		v0 ^= m;
+	}
+	let last = BigInt(bytes.length & 0xff) << 56n;
+	for (let i = blocks * 8; i < bytes.length; i++) last |= BigInt(bytes[i]) << BigInt((i & 7) * 8);
+	v3 ^= last;
+	sipRound(); sipRound();
+	v0 ^= last;
+	v2 ^= 0xffn;
+	sipRound(); sipRound(); sipRound(); sipRound();
+
+	const tag = Number((v0 ^ v1 ^ v2 ^ v3) & 0xFFFFFFn);
+	return tag.toString(16).toUpperCase().padStart(6, '0');
+}
+
+function parseBatchRuns(batchStr) {
+	if (!batchStr) return [];
+	return batchStr.split(',').map(token => {
+		const m = token.trim().match(/^(\d+):([ZPB])([+-]?\d+(?:\.\d+)?)$/);
+		if (!m) return null;
+		const runId = parseInt(m[1], 10);
+		const typeCh = m[2];
+		const val = parseFloat(m[3]);
+		if (typeCh === 'Z') {
+			return {
+				runId,
+				exp: 'Zener Precognition',
+				rawScore: val + '/25 (' + (((val - 5) / 2) >= 0 ? '+' : '') + ((val - 5) / 2).toFixed(2) + 'σ)',
+				zScore: Number(((val - 5) / 2).toFixed(2))
+			};
+		}
+		if (typeCh === 'P') {
+			return {
+				runId,
+				exp: 'PEAR Candle / Wave',
+				rawScore: (val >= 0 ? '+' : '') + val.toFixed(2) + 'σ',
+				zScore: Number(val.toFixed(2))
+			};
+		}
+		return {
+			runId,
+			exp: 'Binary Psi Field',
+			rawScore: val + '/24 (' + (((val - 12) / 2.4495) >= 0 ? '+' : '') + ((val - 12) / 2.4495).toFixed(2) + 'σ)',
+			zScore: Number(((val - 12) / 2.4495).toFixed(2))
+		};
+	}).filter(Boolean);
+}
+
 function parsePayloadString(raw) {
 	if (!raw) return null;
 	let str = raw.trim();
@@ -108,17 +177,36 @@ function parsePayloadString(raw) {
 			runs: parseInt(parts[2].replace(/\D/g, ''), 10) || 0,
 			zenerBest: parseInt(parts[3].split(':')[1], 10) || 0,
 			pearBest: parseFloat(parts[4].split(':')[1]) || 0,
-			binBest: parseInt(parts[5].split(':')[1], 10) || 0
+			binBest: parseInt(parts[5].split(':')[1], 10) || 0,
+			batchRuns: [],
+			verified: false
 		};
 	}
 	const parts = str.split('|');
+	if (parts.length >= 7) {
+		const coreData = parts.slice(0, 6).join('|');
+		const sig = (parts[6] || '').trim().toUpperCase();
+		const verified = (sig.length === 6 && computeSipTag6(coreData) === sig);
+		return {
+			name: parts[0],
+			runs: parseInt(parts[1], 10) || 0,
+			zenerBest: parseInt(parts[2], 10) || 0,
+			pearBest: parseFloat(parts[3]) || 0,
+			binBest: parseInt(parts[4], 10) || 0,
+			batchRuns: parseBatchRuns(parts[5]),
+			verified,
+			sig
+		};
+	}
 	if (parts.length >= 5) {
 		return {
 			name: parts[0],
 			runs: parseInt(parts[1], 10) || 0,
 			zenerBest: parseInt(parts[2], 10) || 0,
 			pearBest: parseFloat(parts[3]) || 0,
-			binBest: parseInt(parts[4], 10) || 0
+			binBest: parseInt(parts[4], 10) || 0,
+			batchRuns: [],
+			verified: false
 		};
 	}
 	return null;
@@ -131,9 +219,10 @@ function applyParsedSync(data, noteText = '') {
 	}
 	appState.activeProfile = name;
 	const p = appState.profiles[name];
+	if (!p.syncedRunIds) p.syncedRunIds = [];
 	const prevRuns = p.runs;
 
-	const hasAnyScore = (data.zenerBest > 0 || data.pearBest !== 0 || data.binBest > 0);
+	const hasAnyScore = (data.zenerBest > 0 || data.pearBest !== 0 || data.binBest > 0 || (data.batchRuns && data.batchRuns.length > 0));
 	const incomingRuns = hasAnyScore ? Math.max(1, data.runs) : data.runs;
 
 	p.runs = Math.max(p.runs, incomingRuns);
@@ -142,7 +231,7 @@ function applyParsedSync(data, noteText = '') {
 	p.binBest = Math.max(p.binBest, data.binBest);
 
 	const bestZ = Math.max((p.zenerBest - 5) / 2, p.pearBest, (p.binBest - 12) / 2.4495);
-	const syncId = `SYNC-${p.syncs.length + 1}`;
+	const syncId = 'SYNC-' + (p.syncs.length + 1);
 	const nowIso = new Date().toISOString();
 
 	p.syncs.unshift({
@@ -153,25 +242,49 @@ function applyParsedSync(data, noteText = '') {
 		zenerBest: p.zenerBest,
 		pearBest: p.pearBest,
 		binBest: p.binBest,
-		peakZ: Number(bestZ.toFixed(2))
+		peakZ: Number(bestZ.toFixed(2)),
+		verified: !!data.verified
 	});
 
-	p.diary.unshift({
-		id: `LOG-${Date.now()}`,
-		ts: nowIso,
-		syncRef: `${syncId} (Run #${p.runs})`,
-		exp: 'Handheld QR Sync',
-		rawScore: `Zen ${p.zenerBest}/25 | PEAR ${p.pearBest >= 0 ? '+' : ''}${p.pearBest.toFixed(2)}σ | Bin ${p.binBest}/24`,
-		zScore: Number(bestZ.toFixed(2)),
-		tags: ['QR Sync'],
-		notes: noteText.trim() || 'Synced telemetry snapshot from ESP32-S3 console.'
-	});
+	let addedBatchCount = 0;
+	if (data.batchRuns && data.batchRuns.length > 0) {
+		data.batchRuns.slice().reverse().forEach(r => {
+			if (p.syncedRunIds.includes(r.runId)) return;
+			p.syncedRunIds.push(r.runId);
+			addedBatchCount++;
+			const tags = ['QR Sync'];
+			if (data.verified) tags.push('HW Verified');
+			p.diary.unshift({
+				id: 'RUN-' + r.runId + '-' + Date.now(),
+				runId: r.runId,
+				ts: nowIso,
+				syncRef: 'Run #' + r.runId + ' (' + syncId + ')',
+				exp: r.exp,
+				rawScore: r.rawScore,
+				zScore: r.zScore,
+				tags,
+				notes: noteText.trim() || ('Hardware Run #' + r.runId + ' synced from ESP32-S3.')
+			});
+		});
+		p.diary.sort((a, b) => (b.runId || 0) - (a.runId || 0));
+	} else {
+		p.diary.unshift({
+			id: 'LOG-' + Date.now(),
+			ts: nowIso,
+			syncRef: syncId + ' (Run #' + p.runs + ')',
+			exp: 'Handheld QR Sync',
+			rawScore: 'Zen ' + p.zenerBest + '/25 | PEAR ' + (p.pearBest >= 0 ? '+' : '') + p.pearBest.toFixed(2) + 'σ | Bin ' + p.binBest + '/24',
+			zScore: Number(bestZ.toFixed(2)),
+			tags: data.verified ? ['QR Sync', 'HW Verified'] : ['QR Sync'],
+			notes: noteText.trim() || 'Synced telemetry snapshot from ESP32-S3 console.'
+		});
+	}
 
 	saveState();
 	renderAll();
-	showToast(`Synced ${name} • ${p.runs} Run(s)`);
+	const vBadge = data.verified ? ' [HW VERIFIED]' : '';
+	showToast('Synced ' + name + ' • +' + addedBatchCount + ' New Runs' + vBadge);
 }
-
 function getRankTitle(runs) {
 	if (runs >= 100) return 'LV.5 SAGE';
 	if (runs >= 50) return 'LV.4 ORACLE';
