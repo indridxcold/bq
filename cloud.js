@@ -50,7 +50,8 @@ async function loadMyCloudProfile(fallbackHandle = '') {
 			const created = await cRes.json();
 			cloudProfile = (Array.isArray(created) && created[0]) ? created[0] : null;
 		} else {
-			// If username was taken, append 3 random digits
+			const errMsg = await cRes.text();
+			showToast('Profile DB: ' + errMsg.slice(0, 70));
 			const altHandle = baseHandle.slice(0, 10) + '_' + Math.floor(100 + Math.random() * 899);
 			const retry = await fetch(SUPABASE_URL + '/rest/v1/profiles', {
 				method: 'POST',
