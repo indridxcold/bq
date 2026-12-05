@@ -166,7 +166,7 @@ async function handleEmailAuth(isSignUp) {
 		const res = await fetch(SUPABASE_URL + endpoint, {
 			method: 'POST',
 			headers: sbHeaders(false),
-			body: JSON.stringify({ email, password })
+			body: JSON.stringify(isSignUp ? { email, password, data: { username: handle } } : { email, password })
 		});
 		const data = await res.json();
 		if (!res.ok) {
