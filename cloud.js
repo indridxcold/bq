@@ -176,22 +176,6 @@ async function handleEmailAuth(isSignUp) {
 		sbSession = data;
 		localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(sbSession));
 
-		if (isSignUp && sbSession.user) {
-			const pRes = await fetch(SUPABASE_URL + '/rest/v1/profiles', {
-				method: 'POST',
-				headers: Object.assign({}, sbHeaders(true), { 'Prefer': 'return=representation' }),
-				body: JSON.stringify({
-					id: sbSession.user.id,
-					username: handle || ('SUBJECT_' + Math.floor(Math.random() * 9999))
-				})
-			});
-			if (!pRes.ok) {
-				const errTxt = await pRes.text();
-				showToast('Handle error: ' + errTxt.slice(0, 60));
-				return;
-			}
-		}
-
 		await loadMyCloudProfile(handle);
 		updateCloudAuthUI();
 		closeSyncModal();
