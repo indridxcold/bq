@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#18120c" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-<title>Bio-Quantum Psi Lab &amp; Diary</title>
+<title>Bio-Quantum Psi Lab &amp; Community</title>
 <link rel="manifest" href="manifest.json" />
 <link rel="stylesheet" href="style.css" />
 </head>
@@ -17,7 +17,7 @@
 		<div class="brand-orb">Ψ</div>
 		<div>
 			<h1>BIO-QUANTUM LAB</h1>
-			<small id="rankSubtitle">LV.1 NOVICE • QR &amp; SERIAL DIARY</small>
+			<small id="rankSubtitle">LV.1 NOVICE • QR &amp; CLOUD LAB</small>
 		</div>
 	</div>
 	<div class="controls">
@@ -36,6 +36,10 @@
 </header>
 
 <main>
+	<div class="card" style="padding:10px 14px;">
+		<div id="cloudAuthStatus" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;"></div>
+	</div>
+
 	<section id="view-dashboard" class="view active">
 		<div class="card">
 			<div class="card-header">
@@ -81,7 +85,7 @@
 				<span class="card-title">Condition Correlation Insights</span>
 			</div>
 			<p id="correlationInsight" style="font-size:13px;color:var(--sub);line-height:1.5;">
-				Select subjective state tags (Well Rested, Calm, Meditated, Night, etc.) when saving Diary entries to reveal your strongest resonant conditions.
+				Select subjective state tags when saving Diary entries to reveal your strongest resonant conditions.
 			</p>
 		</div>
 	</section>
@@ -147,6 +151,103 @@
 			<div class="trophy-cabinet" id="trophyCabinet"></div>
 		</div>
 	</section>
+	<section id="view-community" class="view">
+		<div class="card">
+			<div class="card-header">
+				<span class="card-title">Bio-Quantum Global Research &amp; Community</span>
+			</div>
+			<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px;">
+				<button class="secondary" onclick="showCommunitySub('about')">About &amp; Hardware</button>
+				<button class="secondary" onclick="showCommunitySub('global')">Global Dataset</button>
+				<button class="secondary" onclick="showCommunitySub('leaders')">Leaderboards</button>
+				<button class="secondary" onclick="showCommunitySub('forum')">Forum</button>
+				<button class="ghost" id="btnSubProfile" style="display:none;" onclick="showCommunitySub('profile')">Public Profile</button>
+			</div>
+
+			<!-- SUB-VIEW A: PRODUCT & HARDWARE OVERVIEW (EASY PHOTO SLOTS) -->
+			<div id="csub-about" style="display:grid;gap:12px;">
+				<div class="stat-box">
+					<div class="stat-label">TRUE HARDWARE QUANTUM ENTROPY</div>
+					<p style="font-size:13px;line-height:1.5;color:var(--txt);margin-top:6px;">
+						Built inside a classic Game Boy Color-inspired shell, the Bio-Quantum Psi Console uses an ESP32-S3 paired with a 12V reverse-biased Zener diode avalanche noise circuit. Raw analog quantum noise is whitened in real time using Von Neumann pair extraction and alternating-bit parity (~50.0% unbiased entropy).
+					</p>
+				</div>
+				<div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(220px, 1fr));gap:10px;">
+					<div class="stat-box" style="text-align:center;">
+						<div class="stat-label">PROTOTYPE PHOTO SLOT 1</div>
+						<img src="" alt="Console Front View (Upload prototype-front.jpg to repo)" style="width:100%;max-height:180px;object-fit:cover;border-radius:8px;margin-top:6px;display:none;" onload="this.style.display='block'" />
+						<div style="font-size:11px;color:var(--sub);padding:24px 8px;">Upload <code>prototype-front.jpg</code> to GitHub to display here</div>
+					</div>
+					<div class="stat-box" style="text-align:center;">
+						<div class="stat-label">PROTOTYPE PHOTO SLOT 2</div>
+						<img src="" alt="Zener Entropy Circuit (Upload prototype-board.jpg to repo)" style="width:100%;max-height:180px;object-fit:cover;border-radius:8px;margin-top:6px;display:none;" onload="this.style.display='block'" />
+						<div style="font-size:11px;color:var(--sub);padding:24px 8px;">Upload <code>prototype-board.jpg</code> to GitHub to display here</div>
+					</div>
+				</div>
+				<div class="stat-box">
+					<div class="stat-label">ANTI-CHERRY-PICKING VERIFICATION</div>
+					<p style="font-size:13px;line-height:1.5;color:var(--sub);margin-top:6px;">
+						Every completed run receives a sequential Run ID in flash memory and is signed with a 6-character hardware SipHash MAC before generating a QR code—preventing score tampering or selective deletion.
+					</p>
+				</div>
+			</div>
+
+			<!-- SUB-VIEW B: FILTERABLE GLOBAL DATASET -->
+			<div id="csub-global" style="display:none;gap:10px;">
+				<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+					<select id="filterExp" onchange="loadGlobalLabData()">
+						<option value="ALL">All Experiments</option>
+						<option value="Zener Precognition">Zener Precognition</option>
+						<option value="PEAR Candle / Wave">PEAR Candle / Wave</option>
+						<option value="Binary Psi Field">Binary Psi Field</option>
+					</select>
+					<select id="filterTag" onchange="loadGlobalLabData()">
+						<option value="ALL">All Subjective States</option>
+						<option value="Well Rested">Well Rested</option>
+						<option value="Calm">Calm</option>
+						<option value="Meditated">Meditated</option>
+						<option value="Fasted">Fasted</option>
+						<option value="Night">Night</option>
+						<option value="Morning">Morning</option>
+						<option value="Dark-Focus Mode">Dark-Focus Mode</option>
+					</select>
+				</div>
+				<label style="font-size:12px;color:var(--sub);display:flex;align-items:center;gap:6px;">
+					<input type="checkbox" id="filterVerified" checked onchange="loadGlobalLabData()" style="width:auto;" />
+					Hardware-Verified Runs Only (SipHash Authenticated)
+				</label>
+				<div id="globalStatsSummary" style="font-size:12px;font-family:var(--font-mono);color:var(--accent2);"></div>
+				<div id="globalRunsList"></div>
+			</div>
+
+			<!-- SUB-VIEW C: LEADERBOARDS -->
+			<div id="csub-leaders" style="display:none;gap:10px;">
+				<p style="font-size:12px;color:var(--sub);">Top hardware-verified Z-score deviations across all researchers (click any name to inspect their full continuous log):</p>
+				<div id="leaderboardList"></div>
+			</div>
+
+			<!-- SUB-VIEW D: PARAPSYCHOLOGY & TECHNIQUE FORUM -->
+			<div id="csub-forum" style="display:none;gap:10px;">
+				<div style="display:grid;gap:8px;background:var(--bg-bot);padding:12px;border-radius:10px;">
+					<select id="forumCat">
+						<option value="Techniques & Focus">Techniques &amp; Focus</option>
+						<option value="Session Reports">Session Reports</option>
+						<option value="Hardware & RNG">Hardware &amp; RNG</option>
+						<option value="General Psi">General Psi</option>
+					</select>
+					<input type="text" id="forumTitle" placeholder="Discussion topic title..." />
+					<textarea id="forumBody" rows="3" placeholder="Share your focus protocol, anomalous run observations, or hardware questions..."></textarea>
+					<button class="primary" onclick="submitForumPost()">Post Thread</button>
+				</div>
+				<div id="forumList"></div>
+			</div>
+
+			<!-- SUB-VIEW E: PUBLIC RESEARCHER PROFILE -->
+			<div id="csub-profile" style="display:none;">
+				<div id="publicProfileCard"></div>
+			</div>
+		</div>
+	</section>
 
 	<section id="view-hardware" class="view">
 		<div class="card">
@@ -180,7 +281,7 @@
 	</section>
 </main>
 
-<nav class="tabs">
+<nav class="tabs" style="grid-template-columns: repeat(5, 1fr);">
 	<button class="tab-btn active" onclick="switchTab('dashboard', this)">
 		<span class="tab-icon">◈</span><span>Passport</span>
 	</button>
@@ -190,8 +291,11 @@
 	<button class="tab-btn" onclick="switchTab('trophies', this)">
 		<span class="tab-icon">★</span><span>Trophies</span>
 	</button>
+	<button class="tab-btn" id="tabCommunityBtn" onclick="switchTab('community', this); showCommunitySub('about');">
+		<span class="tab-icon">🌐</span><span>Lab Hub</span>
+	</button>
 	<button class="tab-btn" onclick="switchTab('hardware', this)">
-		<span class="tab-icon">⚡</span><span>Link &amp; Data</span>
+		<span class="tab-icon">⚡</span><span>Link</span>
 	</button>
 </nav>
 
@@ -207,7 +311,22 @@
 
 <div class="toast" id="toast"></div>
 
+<script src="https://jsdelivr.net"></script>
 <script src="app-core.js"></script>
 <script src="app-ui.js"></script>
+<script src="cloud.js"></script>
+<script>
+function showCommunitySub(sub) {
+	['about', 'global', 'leaders', 'forum', 'profile'].forEach(k => {
+		const el = document.getElementById('csub-' + k);
+		if (el) el.style.display = (k === sub) ? 'grid' : 'none';
+	});
+	if (sub === 'profile') document.getElementById('btnSubProfile').style.display = 'inline-block';
+	if (sub === 'global') loadGlobalLabData();
+	if (sub === 'leaders') loadLeaderboards();
+	if (sub === 'forum') loadForumPosts();
+}
+initSupabase();
+</script>
 </body>
 </html>
