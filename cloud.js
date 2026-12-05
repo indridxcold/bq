@@ -12,8 +12,6 @@ function sbHeaders(withAuth = false) {
 	};
 	if (withAuth && sbSession && sbSession.access_token) {
 		h['Authorization'] = 'Bearer ' + sbSession.access_token;
-	} else {
-		h['Authorization'] = 'Bearer ' + SUPABASE_KEY;
 	}
 	return h;
 }
@@ -174,7 +172,7 @@ async function handleEmailAuth(isSignUp) {
 		closeSyncModal();
 		showToast(isSignUp ? 'Researcher Account Created!' : 'Signed In!');
 	} catch (err) {
-		showToast('Network error connecting to Supabase');
+		showToast('Err: ' + (err && err.message ? err.message : err));
 	}
 }
 
