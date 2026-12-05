@@ -52,7 +52,6 @@ async function loadMyCloudProfile(fallbackHandle = '') {
 		} else {
 			const errMsg = await cRes.text();
 			if (errMsg.includes('23503') || cRes.status === 401) { cloudSignOut(); return; }			
-			const errMsg = await cRes.text();
 			showToast('Profile DB: ' + errMsg.slice(0, 70));
 			const altHandle = baseHandle.slice(0, 10) + '_' + Math.floor(100 + Math.random() * 899);
 			const retry = await fetch(SUPABASE_URL + '/rest/v1/profiles', {
