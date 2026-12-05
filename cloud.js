@@ -28,14 +28,38 @@ async function initSupabase() {
 	updateCloudAuthUI();
 }
 
-async function loadMyCloudProfile() {
+async function loadMyCloudProfile(fallbackHandle = '') {
 	if (!sbSession || !sbSession.user) { cloudProfile = null; return; }
 	try {
 		const res = await fetch(SUPABASE_URL + '/rest/v1/profiles?id=eq.' + sbSession.user.id + '&select=*', {
 			headers: sbHeaders(true)
 		});
 		const rows = await res.json();
-		cloudProfile = (rows && rows.length) ? rows[0] : null;
+		if (Array.isArray(rows) && rows.length > 0) {
+			cloudProfile = rows[0];
+			return;
+		}
+		// Auto-create missing profile row if auth user exists without a profile yet
+		const baseHandle = (fallbackHandle || appState.activeProfile || 'RESEARCHER').toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 12) || 'SUBJECT';
+		const cRes = await fetch(SUPABASE_URL + '/rest/v1/profiles', {
+			method: 'POST',
+			headers: Object.assign({}, sbHeaders(true), { 'Prefer': 'return=representation' }),
+			body: JSON.stringify({ id: sbSession.user.id, username: baseHandle })
+		});
+		if (cRes.ok) {
+			const created = await cRes.json();
+			cloudProfile = (Array.isArray(created) && created[0]) ? created[0] : null;
+		} else {
+			// If username was taken, append 3 random digits
+			const altHandle = baseHandle.slice(0, 10) + '_' + Math.floor(100 + Math.random() * 899);
+			const retry = await fetch(SUPABASE_URL + '/rest/v1/profiles', {
+				method: 'POST',
+				headers: Object.assign({}, sbHeaders(true), { 'Prefer': 'return=representation' }),
+				body: JSON.stringify({ id: sbSession.user.id, username: altHandle })
+			});
+			const retryRows = await retry.json();
+			cloudProfile = (Array.isArray(retryRows) && retryRows[0]) ? retryRows[0] : null;
+		}
 	} catch (e) {
 		cloudProfile = null;
 	}
@@ -167,7 +191,7 @@ async function handleEmailAuth(isSignUp) {
 			}
 		}
 
-		await loadMyCloudProfile();
+		await loadMyCloudProfile(handle);
 		updateCloudAuthUI();
 		closeSyncModal();
 		showToast(isSignUp ? 'Researcher Account Created!' : 'Signed In!');
