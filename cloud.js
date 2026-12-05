@@ -1,4 +1,4 @@
-const SUPABASE_URL = 'https://supabase.co';
+const SUPABASE_URL = 'https://kskqaftztokbffmrrzmh.' + 'supabase.co';
 const SUPABASE_KEY = 'sb_publishable_Xc9jQKSjExhjXf5azFaquw_jKXUC0KN';
 const AUTH_STORAGE_KEY = 'bq_sb_session_v1';
 
