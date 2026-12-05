@@ -1,35 +1,54 @@
-const SUPABASE_URL = 'https://kskqaftztokbffmrrzmh.supabase.co';
+const SUPABASE_URL = 'https://supabase.co';
 const SUPABASE_KEY = 'sb_publishable_Xc9jQKSjExhjXf5azFaquw_jKXUC0KN';
+const AUTH_STORAGE_KEY = 'bq_sb_session_v1';
 
-let sbClient = null;
-let cloudUser = null;
+let sbSession = null;
 let cloudProfile = null;
 
-function initSupabase() {
-	if (window.supabase && window.supabase.createClient) {
-		sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-		checkCloudSession();
+function sbHeaders(withAuth = false) {
+	const h = {
+		'apikey': SUPABASE_KEY,
+		'Content-Type': 'application/json'
+	};
+	if (withAuth && sbSession && sbSession.access_token) {
+		h['Authorization'] = 'Bearer ' + sbSession.access_token;
+	} else {
+		h['Authorization'] = 'Bearer ' + SUPABASE_KEY;
 	}
+	return h;
 }
 
-async function checkCloudSession() {
-	if (!sbClient) return;
-	const { data } = await sbClient.auth.getSession();
-	cloudUser = data && data.session ? data.session.user : null;
-	if (cloudUser) {
-		const { data: prof } = await sbClient.from('profiles').select('*').eq('id', cloudUser.id).single();
-		cloudProfile = prof || null;
-	} else {
-		cloudProfile = null;
+async function initSupabase() {
+	try {
+		const saved = localStorage.getItem(AUTH_STORAGE_KEY);
+		if (saved) sbSession = JSON.parse(saved);
+	} catch (e) { sbSession = null; }
+
+	if (sbSession && sbSession.user) {
+		await loadMyCloudProfile();
 	}
 	updateCloudAuthUI();
+}
+
+async function loadMyCloudProfile() {
+	if (!sbSession || !sbSession.user) { cloudProfile = null; return; }
+	try {
+		const res = await fetch(SUPABASE_URL + '/rest/v1/profiles?id=eq.' + sbSession.user.id + '&select=*', {
+			headers: sbHeaders(true)
+		});
+		const rows = await res.json();
+		cloudProfile = (rows && rows.length) ? rows[0] : null;
+	} catch (e) {
+		cloudProfile = null;
+	}
 }
 
 function updateCloudAuthUI() {
 	const box = document.getElementById('cloudAuthStatus');
 	if (!box) return;
-	if (cloudUser && cloudProfile) {
-		box.innerHTML = '';
+	box.innerHTML = '';
+
+	if (sbSession && sbSession.user && cloudProfile) {
 		const badge = document.createElement('span');
 		badge.style.cssText = 'color:var(--ok);font-family:var(--font-mono);font-size:12px;';
 		badge.textContent = 'ONLINE: ' + cloudProfile.username + ' (' + (cloudProfile.total_runs || 0) + ' Cloud Runs)';
@@ -54,11 +73,16 @@ function updateCloudAuthUI() {
 		box.appendChild(btnPub);
 		box.appendChild(btnOut);
 	} else {
-		box.innerHTML = '';
+		const label = document.createElement('span');
+		label.style.cssText = 'font-size:12px;color:var(--sub);font-family:var(--font-mono);';
+		label.textContent = 'CLOUD RESEARCH SYNC:';
+
 		const btnIn = document.createElement('button');
 		btnIn.className = 'primary';
-		btnIn.textContent = 'Sign In / Create Researcher Account';
+		btnIn.textContent = 'Sign In / Create Account';
 		btnIn.onclick = openAuthModal;
+
+		box.appendChild(label);
 		box.appendChild(btnIn);
 	}
 }
@@ -105,7 +129,6 @@ function openAuthModal() {
 }
 
 async function handleEmailAuth(isSignUp) {
-	if (!sbClient) { showToast('Cloud library loading...'); return; }
 	const email = document.getElementById('authEmail').value.trim();
 	const password = document.getElementById('authPass').value;
 	const handle = (document.getElementById('authUser').value.trim() || appState.activeProfile).toUpperCase().replace(/[^A-Z0-9_ -]/g, '').slice(0, 14);
@@ -115,45 +138,65 @@ async function handleEmailAuth(isSignUp) {
 		return;
 	}
 
-	if (isSignUp) {
-		const { data, error } = await sbClient.auth.signUp({ email, password });
-		if (error) { showToast(error.message); return; }
-		if (data.user) {
-			const { error: pErr } = await sbClient.from('profiles').insert({
-				id: data.user.id,
-				username: handle || 'RESEARCHER_' + Math.floor(Math.random() * 9999)
-			});
-			if (pErr) { showToast('Handle taken or error: ' + pErr.message); return; }
+	const endpoint = isSignUp ? '/auth/v1/signup' : '/auth/v1/token?grant_type=password';
+	try {
+		const res = await fetch(SUPABASE_URL + endpoint, {
+			method: 'POST',
+			headers: sbHeaders(false),
+			body: JSON.stringify({ email, password })
+		});
+		const data = await res.json();
+		if (!res.ok) {
+			showToast(data.msg || data.error_description || 'Authentication failed');
+			return;
 		}
-		showToast('Account created!');
-	} else {
-		const { error } = await sbClient.auth.signInWithPassword({ email, password });
-		if (error) { showToast(error.message); return; }
-		showToast('Signed in');
+		sbSession = data;
+		localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(sbSession));
+
+		if (isSignUp && sbSession.user) {
+			const pRes = await fetch(SUPABASE_URL + '/rest/v1/profiles', {
+				method: 'POST',
+				headers: Object.assign({}, sbHeaders(true), { 'Prefer': 'return=representation' }),
+				body: JSON.stringify({
+					id: sbSession.user.id,
+					username: handle || ('SUBJECT_' + Math.floor(Math.random() * 9999))
+				})
+			});
+			if (!pRes.ok) {
+				const errTxt = await pRes.text();
+				showToast('Handle error: ' + errTxt.slice(0, 60));
+				return;
+			}
+		}
+
+		await loadMyCloudProfile();
+		updateCloudAuthUI();
+		closeSyncModal();
+		showToast(isSignUp ? 'Researcher Account Created!' : 'Signed In!');
+	} catch (err) {
+		showToast('Network error connecting to Supabase');
 	}
-	closeSyncModal();
-	await checkCloudSession();
 }
 
-async function cloudSignOut() {
-	if (sbClient) await sbClient.auth.signOut();
-	cloudUser = null;
+function cloudSignOut() {
+	sbSession = null;
 	cloudProfile = null;
+	localStorage.removeItem(AUTH_STORAGE_KEY);
 	updateCloudAuthUI();
 	showToast('Signed out');
 }
 
 async function syncLocalToCloud() {
-	if (!sbClient || !cloudUser) { openAuthModal(); return; }
+	if (!sbSession || !sbSession.user) { openAuthModal(); return; }
 	const p = appState.profiles[appState.activeProfile];
 	const validRuns = (p.diary || []).filter(d => d.runId && d.exp !== 'Handheld QR Sync');
 	if (!validRuns.length) {
-		showToast('No individual hardware runs to upload yet');
+		showToast('Scan a handheld QR page with runs first');
 		return;
 	}
 
 	const rows = validRuns.map(r => ({
-		user_id: cloudUser.id,
+		user_id: sbSession.user.id,
 		device_run_id: r.runId,
 		exp_type: r.exp,
 		raw_score: r.rawScore || String(r.zScore),
@@ -163,35 +206,46 @@ async function syncLocalToCloud() {
 		hw_verified: (r.tags || []).includes('HW Verified')
 	}));
 
-	const { error } = await sbClient.from('quantum_runs').upsert(rows, { onConflict: 'user_id,device_run_id' });
-	if (error) { showToast('Upload failed: ' + error.message); return; }
+	const res = await fetch(SUPABASE_URL + '/rest/v1/quantum_runs?on_conflict=user_id,device_run_id', {
+		method: 'POST',
+		headers: Object.assign({}, sbHeaders(true), { 'Prefer': 'resolution=merge-duplicates' }),
+		body: JSON.stringify(rows)
+	});
+	if (!res.ok) {
+		showToast('Upload failed (' + res.status + ')');
+		return;
+	}
 
 	const maxId = Math.max(...rows.map(r => r.device_run_id));
-	const isContinuous = (rows.length >= maxId);
-	await sbClient.from('profiles').update({
-		total_runs: Math.max(cloudProfile.total_runs || 0, maxId),
-		continuous_verified: isContinuous
-	}).eq('id', cloudUser.id);
+	await fetch(SUPABASE_URL + '/rest/v1/profiles?id=eq.' + sbSession.user.id, {
+		method: 'PATCH',
+		headers: sbHeaders(true),
+		body: JSON.stringify({
+			total_runs: Math.max((cloudProfile && cloudProfile.total_runs) || 0, maxId),
+			continuous_verified: (rows.length >= maxId)
+		})
+	});
 
-	await checkCloudSession();
-	showToast('Uploaded ' + rows.length + ' run(s) to Global Lab!');
+	await loadMyCloudProfile();
+	updateCloudAuthUI();
+	showToast('Uploaded ' + rows.length + ' run(s) to Cloud!');
 }
 
 async function loadGlobalLabData() {
-	if (!sbClient) return;
 	const expFilter = document.getElementById('filterExp').value;
 	const tagFilter = document.getElementById('filterTag').value;
 	const verOnly = document.getElementById('filterVerified').checked;
 
-	let q = sbClient.from('quantum_runs').select('*, profiles(username, continuous_verified)').order('recorded_at', { ascending: false }).limit(200);
-	if (expFilter !== 'ALL') q = q.eq('exp_type', expFilter);
-	if (verOnly) q = q.eq('hw_verified', true);
-	if (tagFilter !== 'ALL') q = q.contains('tags', [tagFilter]);
+	let url = SUPABASE_URL + '/rest/v1/quantum_runs?select=*,profiles(username,continuous_verified)&order=recorded_at.desc&limit=200';
+	if (expFilter !== 'ALL') url += '&exp_type=eq.' + encodeURIComponent(expFilter);
+	if (verOnly) url += '&hw_verified=eq.true';
+	if (tagFilter !== 'ALL') url += '&tags=cs.{' + encodeURIComponent(tagFilter) + '}';
 
-	const { data, error } = await q;
 	const list = document.getElementById('globalRunsList');
 	const summary = document.getElementById('globalStatsSummary');
-	if (error || !data) { list.textContent = 'Error loading global dataset.'; return; }
+	const res = await fetch(url, { headers: sbHeaders(false) });
+	const data = await res.json();
+	if (!res.ok || !Array.isArray(data)) { list.textContent = 'Error loading global dataset.'; return; }
 
 	const avgZ = data.length ? (data.reduce((s, r) => s + Number(r.z_score), 0) / data.length) : 0;
 	const sigCount = data.filter(r => Number(r.z_score) >= 1.65).length;
@@ -236,10 +290,11 @@ async function loadGlobalLabData() {
 }
 
 async function loadLeaderboards() {
-	if (!sbClient) return;
-	const { data } = await sbClient.from('quantum_runs').select('*, profiles(username, total_runs, continuous_verified)').eq('hw_verified', true).order('z_score', { ascending: false }).limit(25);
+	const url = SUPABASE_URL + '/rest/v1/quantum_runs?select=*,profiles(username,total_runs,continuous_verified)&hw_verified=eq.true&order=z_score.desc&limit=25';
+	const res = await fetch(url, { headers: sbHeaders(false) });
+	const data = await res.json();
 	const box = document.getElementById('leaderboardList');
-	if (!data || !data.length) { box.textContent = 'No hardware-verified runs uploaded yet.'; return; }
+	if (!Array.isArray(data) || !data.length) { box.textContent = 'No hardware-verified runs uploaded yet.'; return; }
 
 	box.innerHTML = '';
 	data.forEach((r, idx) => {
@@ -269,17 +324,20 @@ async function loadLeaderboards() {
 		box.appendChild(item);
 	});
 }
+
 async function openPublicProfile(username) {
-	if (!sbClient) return;
 	switchTab('community', document.getElementById('tabCommunityBtn'));
 	showCommunitySub('profile');
 	const box = document.getElementById('publicProfileCard');
 	box.textContent = 'Loading profile for ' + username + '...';
 
-	const { data: prof } = await sbClient.from('profiles').select('*').eq('username', username).single();
+	const pRes = await fetch(SUPABASE_URL + '/rest/v1/profiles?username=eq.' + encodeURIComponent(username) + '&select=*', { headers: sbHeaders(false) });
+	const pRows = await pRes.json();
+	const prof = pRows && pRows[0];
 	if (!prof) { box.textContent = 'Profile not found.'; return; }
 
-	const { data: runs } = await sbClient.from('quantum_runs').select('*').eq('user_id', prof.id).order('device_run_id', { ascending: false }).limit(50);
+	const rRes = await fetch(SUPABASE_URL + '/rest/v1/quantum_runs?user_id=eq.' + prof.id + '&order=device_run_id.desc&limit=50', { headers: sbHeaders(false) });
+	const runs = await rRes.json();
 	box.innerHTML = '';
 
 	const title = document.createElement('div');
@@ -288,12 +346,12 @@ async function openPublicProfile(username) {
 
 	const sub = document.createElement('div');
 	sub.style.cssText = 'font-size:12px;font-family:var(--font-mono);color:var(--sub);margin-bottom:12px;';
-	sub.textContent = 'Total Recorded Runs: ' + (prof.total_runs || 0) + ' • Public Uploaded Runs: ' + (runs ? runs.length : 0);
+	sub.textContent = 'Total Recorded Runs: ' + (prof.total_runs || 0) + ' • Public Uploaded Runs: ' + (Array.isArray(runs) ? runs.length : 0);
 
 	box.appendChild(title);
 	box.appendChild(sub);
 
-	(runs || []).forEach(r => {
+	(Array.isArray(runs) ? runs : []).forEach(r => {
 		const entry = document.createElement('div');
 		entry.className = 'diary-entry';
 		entry.textContent = 'Run #' + r.device_run_id + ' • ' + r.exp_type + ' • ' + r.raw_score + (r.notes ? ' — ' + r.notes : '');
@@ -302,10 +360,10 @@ async function openPublicProfile(username) {
 }
 
 async function loadForumPosts() {
-	if (!sbClient) return;
-	const { data } = await sbClient.from('forum_posts').select('*, profiles(username)').order('created_at', { ascending: false }).limit(40);
+	const res = await fetch(SUPABASE_URL + '/rest/v1/forum_posts?select=*,profiles(username)&order=created_at.desc&limit=40', { headers: sbHeaders(false) });
+	const data = await res.json();
 	const box = document.getElementById('forumList');
-	if (!data || !data.length) { box.textContent = 'No discussions yet. Start the first research thread!'; return; }
+	if (!Array.isArray(data) || !data.length) { box.textContent = 'No discussions yet. Start the first research thread!'; return; }
 
 	box.innerHTML = '';
 	data.forEach(p => {
@@ -332,18 +390,21 @@ async function loadForumPosts() {
 }
 
 async function submitForumPost() {
-	if (!sbClient || !cloudUser) { openAuthModal(); return; }
+	if (!sbSession || !sbSession.user) { openAuthModal(); return; }
 	const category = document.getElementById('forumCat').value;
 	const title = document.getElementById('forumTitle').value.trim();
 	const body = document.getElementById('forumBody').value.trim();
 	if (!title || !body) { showToast('Enter title and message'); return; }
 
-	const { error } = await sbClient.from('forum_posts').insert({ user_id: cloudUser.id, category, title, body });
-	if (error) { showToast(error.message); return; }
+	const res = await fetch(SUPABASE_URL + '/rest/v1/forum_posts', {
+		method: 'POST',
+		headers: sbHeaders(true),
+		body: JSON.stringify({ user_id: sbSession.user.id, category, title, body })
+	});
+	if (!res.ok) { showToast('Failed to post thread'); return; }
 
 	document.getElementById('forumTitle').value = '';
 	document.getElementById('forumBody').value = '';
 	showToast('Thread published');
 	loadForumPosts();
 }
-
