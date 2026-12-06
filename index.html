@@ -7,8 +7,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <title>Bio-Quantum Psi Lab &amp; Community</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://w3.org' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23180800' stroke='%23e6b828' stroke-width='4'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='%23e6b828' font-family='serif'%3E%CE%A8%3C/text%3E%3C/svg%3E" />
 <link rel="manifest" href="manifest.json" />
-<link rel="stylesheet" href="style.css" />
+<link rel="stylesheet" href="style.css?v=10" />
 </head>
 <body>
 
@@ -164,7 +165,6 @@
 				<button class="ghost" id="btnSubProfile" style="display:none;" onclick="showCommunitySub('profile')">Public Profile</button>
 			</div>
 
-			<!-- SUB-VIEW A: PRODUCT & HARDWARE OVERVIEW (EASY PHOTO SLOTS) -->
 			<div id="csub-about" style="display:grid;gap:12px;">
 				<div class="stat-box">
 					<div class="stat-label">TRUE HARDWARE QUANTUM ENTROPY</div>
@@ -175,12 +175,12 @@
 				<div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(220px, 1fr));gap:10px;">
 					<div class="stat-box" style="text-align:center;">
 						<div class="stat-label">PROTOTYPE PHOTO SLOT 1</div>
-						<img src="" alt="Console Front View (Upload prototype-front.jpg to repo)" style="width:100%;max-height:180px;object-fit:cover;border-radius:8px;margin-top:6px;display:none;" onload="this.style.display='block'" />
+						<img src="" alt="Console Front View" style="width:100%;max-height:180px;object-fit:cover;border-radius:8px;margin-top:6px;display:none;" onload="this.style.display='block'" />
 						<div style="font-size:11px;color:var(--sub);padding:24px 8px;">Upload <code>prototype-front.jpg</code> to GitHub to display here</div>
 					</div>
 					<div class="stat-box" style="text-align:center;">
 						<div class="stat-label">PROTOTYPE PHOTO SLOT 2</div>
-						<img src="" alt="Zener Entropy Circuit (Upload prototype-board.jpg to repo)" style="width:100%;max-height:180px;object-fit:cover;border-radius:8px;margin-top:6px;display:none;" onload="this.style.display='block'" />
+						<img src="" alt="Zener Entropy Circuit" style="width:100%;max-height:180px;object-fit:cover;border-radius:8px;margin-top:6px;display:none;" onload="this.style.display='block'" />
 						<div style="font-size:11px;color:var(--sub);padding:24px 8px;">Upload <code>prototype-board.jpg</code> to GitHub to display here</div>
 					</div>
 				</div>
@@ -192,7 +192,6 @@
 				</div>
 			</div>
 
-			<!-- SUB-VIEW B: FILTERABLE GLOBAL DATASET -->
 			<div id="csub-global" style="display:none;gap:10px;">
 				<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
 					<select id="filterExp" onchange="loadGlobalLabData()">
@@ -220,29 +219,15 @@
 				<div id="globalRunsList"></div>
 			</div>
 
-			<!-- SUB-VIEW C: LEADERBOARDS -->
 			<div id="csub-leaders" style="display:none;gap:10px;">
 				<p style="font-size:12px;color:var(--sub);">Top hardware-verified Z-score deviations across all researchers (click any name to inspect their full continuous log):</p>
 				<div id="leaderboardList"></div>
 			</div>
 
-			<!-- SUB-VIEW D: PARAPSYCHOLOGY & TECHNIQUE FORUM -->
-			<div id="csub-forum" style="display:none;gap:10px;">
-				<div style="display:grid;gap:8px;background:var(--bg-bot);padding:12px;border-radius:10px;">
-					<select id="forumCat">
-						<option value="Techniques & Focus">Techniques &amp; Focus</option>
-						<option value="Session Reports">Session Reports</option>
-						<option value="Hardware & RNG">Hardware &amp; RNG</option>
-						<option value="General Psi">General Psi</option>
-					</select>
-					<input type="text" id="forumTitle" placeholder="Discussion topic title..." />
-					<textarea id="forumBody" rows="3" placeholder="Share your focus protocol, anomalous run observations, or hardware questions..."></textarea>
-					<button class="primary" onclick="submitForumPost()">Post Thread</button>
-				</div>
-				<div id="forumList"></div>
+			<div id="csub-forum" style="display:none;gap:12px;">
+				<div id="forumContainer" style="display:grid;gap:12px;"></div>
 			</div>
 
-			<!-- SUB-VIEW E: PUBLIC RESEARCHER PROFILE -->
 			<div id="csub-profile" style="display:none;">
 				<div id="publicProfileCard"></div>
 			</div>
@@ -300,7 +285,7 @@
 </nav>
 
 <div class="modal-backdrop" id="syncModal">
-	<div class="modal">
+	<div class="modal" style="max-width:520px;max-height:88vh;overflow-y:auto;">
 		<div class="card-header">
 			<span class="card-title" id="syncModalTitle">Quantum QR Sync</span>
 			<button onclick="closeSyncModal()" style="padding:4px 9px;">✕</button>
@@ -311,9 +296,9 @@
 
 <div class="toast" id="toast"></div>
 
-<script src="app-core.js?v=4"></script>
-<script src="app-ui.js?v=4"></script>
-<script src="cloud.js?v=9"></script>
+<script src="app-core.js?v=10"></script>
+<script src="app-ui.js?v=10"></script>
+<script src="cloud.js?v=10"></script>
 <script>
 function showCommunitySub(sub) {
 	['about', 'global', 'leaders', 'forum', 'profile'].forEach(k => {
@@ -323,7 +308,7 @@ function showCommunitySub(sub) {
 	if (sub === 'profile') document.getElementById('btnSubProfile').style.display = 'inline-block';
 	if (sub === 'global') loadGlobalLabData();
 	if (sub === 'leaders') loadLeaderboards();
-	if (sub === 'forum') loadForumPosts();
+	if (sub === 'forum') renderForumIndex();
 }
 initSupabase();
 </script>
