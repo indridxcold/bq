@@ -1071,12 +1071,15 @@ async function renderForumThread(threadId) {
 	container.appendChild(titleBox);
 
 	posts.forEach((post, idx) => {
-		const prof = post.profiles || {};
+		const isTombstoned = !!post.is_deleted;
+		const prof = isTombstoned
+			? { username: '[Deleted Researcher]', total_runs: 0, avatar_type: 'preset', avatar_val: 'scrying_orb', avatar_color: '#666666', bio: '' }
+			: (post.profiles || {});
 		const uName = prof.username || 'RESEARCHER';
 		const dt = new Date(post.created_at).toLocaleString([], { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 
 		let runCardHtml = '';
-		if (post.attached_run) {
+		if (!isTombstoned && post.attached_run) {
 			const ar = post.attached_run;
 			runCardHtml =
 				'<div class="stat-box" style="border-color:var(--accent);margin-bottom:8px;">' +
@@ -1090,19 +1093,28 @@ async function renderForumThread(threadId) {
 
 		const sidebar = document.createElement('div');
 		sidebar.className = 'postbit-sidebar';
-		sidebar.innerHTML =
-			renderAvatarHTML(prof, 64) +
-			'<div>' +
-				'<a href="#" class="pb-user-link" style="font-weight:800;font-size:14px;color:var(--accent);text-decoration:underline;">' + escapeHtml(uName) + '</a>' +
-				'<div style="font-size:10px;font-family:var(--font-mono);color:var(--accent2);margin-top:2px;">' + getRankTitle(prof.total_runs || 0) + '</div>' +
-				'<div style="font-size:10px;font-family:var(--font-mono);color:var(--sub);">' + (prof.total_runs || 0) + ' Runs</div>' +
-				(prof.bio ? '<div style="font-size:11px;color:var(--sub);margin-top:6px;line-height:1.35;">' + escapeHtml(prof.bio) + '</div>' : '') +
-			'</div>';
+		if (isTombstoned) {
+			sidebar.innerHTML =
+				renderAvatarHTML(prof, 64) +
+				'<div>' +
+					'<span style="font-weight:700;font-size:13px;color:var(--sub);font-style:italic;">[Deleted Researcher]</span>' +
+					'<div style="font-size:10px;font-family:var(--font-mono);color:var(--sub);margin-top:2px;">ARCHIVED POST</div>' +
+				'</div>';
+		} else {
+			sidebar.innerHTML =
+				renderAvatarHTML(prof, 64) +
+				'<div>' +
+					'<a href="#" class="pb-user-link" style="font-weight:800;font-size:14px;color:var(--accent);text-decoration:underline;">' + escapeHtml(uName) + '</a>' +
+					'<div style="font-size:10px;font-family:var(--font-mono);color:var(--accent2);margin-top:2px;">' + getRankTitle(prof.total_runs || 0) + '</div>' +
+					'<div style="font-size:10px;font-family:var(--font-mono);color:var(--sub);">' + (prof.total_runs || 0) + ' Runs</div>' +
+					(prof.bio ? '<div style="font-size:11px;color:var(--sub);margin-top:6px;line-height:1.35;">' + escapeHtml(prof.bio) + '</div>' : '') +
+				'</div>';
 
-		sidebar.querySelector('.pb-user-link').onclick = (e) => {
-			e.preventDefault();
-			openPublicProfile(uName);
-		};
+			sidebar.querySelector('.pb-user-link').onclick = (e) => {
+				e.preventDefault();
+				openPublicProfile(uName);
+			};
+		}
 
 		const bodyCol = document.createElement('div');
 		bodyCol.className = 'postbit-body';
@@ -1112,12 +1124,14 @@ async function renderForumThread(threadId) {
 		pHead.innerHTML = '<span>Posted ' + dt + '</span><span>#' + (idx + 1) + '</span>';
 
 		const pText = document.createElement('div');
-		pText.style.cssText = 'font-size:13.5px;line-height:1.55;white-space:pre-wrap;color:var(--txt);';
-		pText.textContent = post.body;
+		pText.style.cssText = isTombstoned
+			? 'font-size:13px;font-style:italic;color:var(--sub);'
+			: 'font-size:13.5px;line-height:1.55;white-space:pre-wrap;color:var(--txt);';
+		pText.textContent = isTombstoned ? '[Original post removed by author]' : post.body;
 
 		const pFoot = document.createElement('div');
 		pFoot.style.cssText = 'display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;';
-		const isAuthor = (sbSession && sbSession.user && sbSession.user.id === post.user_id);
+		const isAuthor = (!isTombstoned && sbSession && sbSession.user && sbSession.user.id === post.user_id);
 
 		if (isAuthor) {
 			const eBtn = document.createElement('button');
@@ -1130,22 +1144,24 @@ async function renderForumThread(threadId) {
 			dBtn.className = 'ghost';
 			dBtn.style.color = 'var(--danger)';
 			dBtn.textContent = idx === 0 ? '✕ Delete Thread' : '✕ Delete';
-			dBtn.onclick = () => deleteForumPost(post.id, idx === 0, topic.id, topic.category);
+			dBtn.onclick = () => deleteForumPost(post.id, idx === 0, topic.id, topic.category, threadReplies.length);
 			pFoot.appendChild(dBtn);
 		}
 
-		const qBtn = document.createElement('button');
-		qBtn.className = 'ghost';
-		qBtn.textContent = 'Quote Reply';
-		qBtn.onclick = () => {
-			const boxEl = document.getElementById('threadReplyBody');
-			if (boxEl) {
-				const snippet = (post.body || '').slice(0, 180);
-				boxEl.value += '> ' + uName + ' wrote:\n> ' + snippet.replace(/\n/g, '\n> ') + '\n\n';
-				boxEl.focus();
-			}
-		};
-		pFoot.appendChild(qBtn);
+		if (!isTombstoned) {
+			const qBtn = document.createElement('button');
+			qBtn.className = 'ghost';
+			qBtn.textContent = 'Quote Reply';
+			qBtn.onclick = () => {
+				const boxEl = document.getElementById('threadReplyBody');
+				if (boxEl) {
+					const snippet = (post.body || '').slice(0, 180);
+					boxEl.value += '> ' + uName + ' wrote:\n> ' + snippet.replace(/\n/g, '\n> ') + '\n\n';
+					boxEl.focus();
+				}
+			};
+			pFoot.appendChild(qBtn);
+		}
 
 		const topWrap = document.createElement('div');
 		topWrap.appendChild(pHead);
@@ -1333,8 +1349,26 @@ function openEditForumPostModal(post, threadId, category) {
 	document.getElementById('syncModal').classList.add('open');
 }
 
-async function deleteForumPost(postId, isTopic, threadId, category) {
-	const msg = isTopic ? 'Delete this entire topic and all its replies?' : 'Delete this reply?';
+async function deleteForumPost(postId, isTopic, threadId, category, replyCount = 0) {
+	if (isTopic && replyCount > 0) {
+		if (!confirm('This thread has ' + replyCount + ' community reply(s). Your post text, attached run, and author name will be removed and anonymized, while the replies remain. Continue?')) return;
+
+		const res = await fetch(SUPABASE_URL + '/rest/v1/forum_posts?id=eq.' + postId, {
+			method: 'PATCH',
+			headers: sbHeaders(true),
+			body: JSON.stringify({
+				body: '[Original post removed by author]',
+				attached_run: null,
+				is_deleted: true
+			})
+		});
+		if (!res.ok) { showToast('Removal failed (' + res.status + ')'); return; }
+		showToast('Post removed & anonymized; community replies preserved');
+		renderForumThread(threadId);
+		return;
+	}
+
+	const msg = isTopic ? 'No one has replied yet. Permanently delete this thread?' : 'Delete this reply?';
 	if (!confirm(msg)) return;
 
 	const res = await fetch(SUPABASE_URL + '/rest/v1/forum_posts?id=eq.' + postId, {
@@ -1342,7 +1376,7 @@ async function deleteForumPost(postId, isTopic, threadId, category) {
 		headers: sbHeaders(true)
 	});
 	if (!res.ok) { showToast('Delete failed (' + res.status + ')'); return; }
-	showToast(isTopic ? 'Topic deleted' : 'Reply deleted');
+	showToast(isTopic ? 'Thread deleted' : 'Reply deleted');
 	if (isTopic) {
 		renderForumCategory(category, 1);
 	} else {
