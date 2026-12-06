@@ -15,7 +15,7 @@ const BADGES = [
 	{ code:'50x', icon:'✺', title:'QUANTUM VETERAN', desc:'Complete 50 total runs' },
 	{ code:'100', icon:'♕', title:'GRAND ORACLE', desc:'Complete 100 total runs' },
 	{ code:'3/d', icon:'△', title:'FOCUSED TRIO', desc:'Complete 3 runs in 1 day' },
-	{ code:'7/d', icon:'✡', title:'DEEP IMMERSION', desc:'Complete 7 runs in 1 day' },
+	{ code:'7/d', icon:'⬡', title:'DEEP IMMERSION', desc:'Complete 7 runs in 1 day' },
 	{ code:'30d', icon:'☾', title:'LUNAR CYCLE', desc:'Log 30 runs in 30 days' },
 	{ code:'365', icon:'☀', title:'SOLAR YEAR', desc:'Use daily for 365 days' },
 	{ code:'Z+1', icon:'👁', title:'INTUITION LIFT', desc:'Score 7/25+ on Zener Cards' },
@@ -68,9 +68,25 @@ const FORUM_BOARDS = [
 ];
 
 const AVATAR_PRESETS = {
+	void_cat: {
+		label: 'Void Cat',
+		svg: (c) => `<svg viewBox="0 0 100 100" xmlns="http://w3.org"><rect width="100" height="100" fill="#0c0814"/><polygon points="24,38 28,14 44,30" fill="#050508" stroke="${c}" stroke-width="2.5" stroke-linejoin="round"/><polygon points="76,38 72,14 56,30" fill="#050508" stroke="${c}" stroke-width="2.5" stroke-linejoin="round"/><ellipse cx="50" cy="54" rx="28" ry="25" fill="#050508" stroke="${c}" stroke-width="2.5"/><ellipse cx="39" cy="50" rx="5.5" ry="7" fill="${c}"/><ellipse cx="61" cy="50" rx="5.5" ry="7" fill="${c}"/><line x1="39" y1="45" x2="39" y2="55" stroke="#050508" stroke-width="2"/><line x1="61" y1="45" x2="61" y2="55" stroke="#050508" stroke-width="2"/><polygon points="47,61 53,61 50,65" fill="${c}"/><path d="M74 74 Q90 66 86 48" fill="none" stroke="${c}" stroke-width="3.5" stroke-linecap="round"/></svg>`
+	},
+	planchette: {
+		label: 'Planchette',
+		svg: (c) => `<svg viewBox="0 0 100 100" xmlns="http://w3.org"><rect width="100" height="100" fill="#160c06"/><path d="M50 12 C74 34 84 56 76 74 C69 88 31 88 24 74 C16 56 26 34 50 12 Z" fill="${c}" fill-opacity="0.18" stroke="${c}" stroke-width="3.2" stroke-linejoin="round"/><circle cx="50" cy="54" r="14" fill="#090604" stroke="${c}" stroke-width="2.8"/><line x1="50" y1="36" x2="50" y2="44" stroke="${c}" stroke-width="2"/><line x1="50" y1="64" x2="50" y2="72" stroke="${c}" stroke-width="2"/><line x1="32" y1="54" x2="40" y2="54" stroke="${c}" stroke-width="2"/><line x1="60" y1="54" x2="68" y2="54" stroke="${c}" stroke-width="2"/><circle cx="50" cy="22" r="2.5" fill="${c}"/></svg>`
+	},
+	pendulum: {
+		label: 'Pendulum',
+		svg: (c) => `<svg viewBox="0 0 100 100" xmlns="http://w3.org"><rect width="100" height="100" fill="#081214"/><line x1="34" y1="10" x2="66" y2="10" stroke="${c}" stroke-width="3" stroke-linecap="round"/><line x1="50" y1="10" x2="50" y2="44" stroke="${c}" stroke-width="2.2" stroke-dasharray="3 2"/><polygon points="50,44 63,62 50,86 37,62" fill="${c}" fill-opacity="0.26" stroke="${c}" stroke-width="3" stroke-linejoin="round"/><line x1="37" y1="62" x2="63" y2="62" stroke="${c}" stroke-width="2"/><path d="M22 68 A32 32 0 0 0 32 82" fill="none" stroke="${c}" stroke-opacity="0.55" stroke-width="2" stroke-linecap="round"/><path d="M78 68 A32 32 0 0 1 68 82" fill="none" stroke="${c}" stroke-opacity="0.55" stroke-width="2" stroke-linecap="round"/></svg>`
+	},
+	scrying_orb: {
+		label: 'Scrying Orb',
+		svg: (c) => `<svg viewBox="0 0 100 100" xmlns="http://w3.org"><rect width="100" height="100" fill="#10081c"/><circle cx="50" cy="44" r="30" fill="${c}" fill-opacity="0.16" stroke="${c}" stroke-width="3.2"/><path d="M32 36 Q44 24 58 30" fill="none" stroke="#ffffff" stroke-opacity="0.65" stroke-width="2.5" stroke-linecap="round"/><path d="M30 50 Q50 38 70 50 Q50 62 30 50 Z" fill="none" stroke="${c}" stroke-width="2"/><circle cx="50" cy="50" r="5" fill="${c}"/><polygon points="30,86 70,86 62,73 38,73" fill="${c}" fill-opacity="0.3" stroke="${c}" stroke-width="2.5" stroke-linejoin="round"/></svg>`
+	},
 	zener_eye: {
 		label: 'Oracle Eye',
-		svg: (c) => `<svg viewBox="0 0 100 100" xmlns="http://w3.org"><rect width="100" height="100" fill="#120a04"/><circle cx="50" cy="50" r="42" fill="none" stroke="${c}" stroke-width="2.5" stroke-dasharray="4 3"/><path d="M12 50 Q50 18 88 50 Q50 82 12 50 Z" fill="none" stroke="${c}" stroke-width="3.5"/><circle cx="50" cy="50" r="14" fill="${c}" fill-opacity="0.22" stroke="${c}" stroke-width="3"/><circle cx="50" cy="50" r="6" fill="${c}"/><line x1="50" y1="6" x2="50" y2="18" stroke="${c}" stroke-width="2.5"/><line x1="50" y1="82" x2="50" y2="94" stroke="${c}" stroke-width="2.5"/></svg>`
+		svg: (c) => `<svg viewBox="0 0 100 100" xmlns="http://w3.org"><rect width="100" height="100" fill="#120a04"/><circle cx="50" cy="50" r="42" fill="none" stroke="${c}" stroke-width="2.5" stroke-dasharray="4 3"/><path d="M12 50 Q50 18 88 50 Q50 82 12 50 Z" fill="none" stroke="${c}" stroke-width="3.5"/><circle cx="50" cy="50" r="14" fill="${c}" fill-opacity="0.22" stroke="${c}" stroke-width="3"/><circle cx="50" cy="50" r="6" fill="${c}"/></svg>`
 	},
 	zener_star: {
 		label: 'Zener Star',
@@ -78,39 +94,20 @@ const AVATAR_PRESETS = {
 	},
 	wave_scope: {
 		label: 'PEAR Scope',
-		svg: (c) => `<svg viewBox="0 0 100 100" xmlns="http://w3.org"><rect width="100" height="100" fill="#06140c"/><rect x="10" y="10" width="80" height="80" rx="12" fill="none" stroke="${c}" stroke-width="3"/><line x1="10" y1="50" x2="90" y2="50" stroke="${c}" stroke-opacity="0.35" stroke-width="1.5" stroke-dasharray="3 3"/><path d="M14 50 Q28 16 42 50 T70 50 T86 32" fill="none" stroke="${c}" stroke-width="4" stroke-linecap="round"/><circle cx="86" cy="32" r="4.5" fill="#ffffff"/></svg>`
+		svg: (c) => `<svg viewBox="0 0 100 100" xmlns="http://w3.org"><rect width="100" height="100" fill="#06140c"/><rect x="10" y="10" width="80" height="80" rx="12" fill="none" stroke="${c}" stroke-width="3"/><path d="M14 50 Q28 16 42 50 T70 50 T86 32" fill="none" stroke="${c}" stroke-width="4" stroke-linecap="round"/><circle cx="86" cy="32" r="4.5" fill="#ffffff"/></svg>`
 	},
 	quantum_atom: {
 		label: 'Qubit Core',
 		svg: (c) => `<svg viewBox="0 0 100 100" xmlns="http://w3.org"><rect width="100" height="100" fill="#080c18"/><ellipse cx="50" cy="50" rx="40" ry="15" transform="rotate(30 50 50)" fill="none" stroke="${c}" stroke-width="2.8"/><ellipse cx="50" cy="50" rx="40" ry="15" transform="rotate(-30 50 50)" fill="none" stroke="${c}" stroke-width="2.8"/><ellipse cx="50" cy="50" rx="40" ry="15" transform="rotate(90 50 50)" fill="none" stroke="${c}" stroke-width="2.8"/><circle cx="50" cy="50" r="9" fill="${c}"/></svg>`
 	}
 };
-Object.assign(AVATAR_PRESETS, {
-	brass_dial: {
-		label: 'Chrono Dial',
-		svg: (c) => `<svg viewBox="0 0 100 100" xmlns="http://w3.org"><rect width="100" height="100" fill="#1c1006"/><circle cx="50" cy="50" r="40" fill="none" stroke="${c}" stroke-width="4"/><circle cx="50" cy="50" r="31" fill="none" stroke="${c}" stroke-width="1.5" stroke-dasharray="2 4"/><polygon points="50,16 55,50 50,56 45,50" fill="${c}"/><polygon points="50,84 54,50 46,50" fill="${c}" fill-opacity="0.45"/><circle cx="50" cy="50" r="5" fill="#fff"/></svg>`
-	},
-	sacred_tri: {
-		label: 'Triad Seal',
-		svg: (c) => `<svg viewBox="0 0 100 100" xmlns="http://w3.org"><rect width="100" height="100" fill="#140618"/><polygon points="50,12 86,76 14,76" fill="none" stroke="${c}" stroke-width="3.2"/><polygon points="50,88 86,24 14,24" fill="none" stroke="${c}" stroke-width="2.2" stroke-opacity="0.7"/><circle cx="50" cy="50" r="14" fill="${c}" fill-opacity="0.2" stroke="${c}" stroke-width="2.5"/></svg>`
-	},
-	zener_waves: {
-		label: 'Psi Waves',
-		svg: (c) => `<svg viewBox="0 0 100 100" xmlns="http://w3.org"><rect width="100" height="100" fill="#06161c"/><path d="M16 30 Q33 18 50 30 T84 30" fill="none" stroke="${c}" stroke-width="4.5" stroke-linecap="round"/><path d="M16 50 Q33 38 50 50 T84 50" fill="none" stroke="${c}" stroke-width="4.5" stroke-linecap="round"/><path d="M16 70 Q33 58 50 70 T84 70" fill="none" stroke="${c}" stroke-width="4.5" stroke-linecap="round"/></svg>`
-	},
-	entropy_chip: {
-		label: 'Zener Diode',
-		svg: (c) => `<svg viewBox="0 0 100 100" xmlns="http://w3.org"><rect width="100" height="100" fill="#121216"/><rect x="26" y="26" width="48" height="48" rx="8" fill="${c}" fill-opacity="0.16" stroke="${c}" stroke-width="3.5"/><line x1="12" y1="38" x2="26" y2="38" stroke="${c}" stroke-width="3"/><line x1="12" y1="62" x2="26" y2="62" stroke="${c}" stroke-width="3"/><line x1="74" y1="38" x2="88" y2="38" stroke="${c}" stroke-width="3"/><line x1="74" y1="62" x2="88" y2="62" stroke="${c}" stroke-width="3"/><text x="50" y="58" font-size="26" text-anchor="middle" fill="${c}" font-family="serif" font-weight="bold">Ψ</text></svg>`
-	}
-});
-
 function renderAvatarHTML(prof, sizePx = 44) {
 	const p = prof || {};
 	const color = p.avatar_color || 'var(--accent)';
 	if (p.avatar_type === 'upload' && p.avatar_val && p.avatar_val.startsWith('data:image/')) {
 		return `<div class="avatar-frame" style="width:${sizePx}px;height:${sizePx}px;border-color:${color};"><img src="${p.avatar_val}" alt="Avatar" /></div>`;
 	}
-	const key = (p.avatar_val && AVATAR_PRESETS[p.avatar_val]) ? p.avatar_val : 'zener_eye';
+	const key = (p.avatar_val && AVATAR_PRESETS[p.avatar_val]) ? p.avatar_val : 'void_cat';
 	return `<div class="avatar-frame" style="width:${sizePx}px;height:${sizePx}px;border-color:${color};">${AVATAR_PRESETS[key].svg(color)}</div>`;
 }
 
