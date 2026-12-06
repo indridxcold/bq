@@ -9,7 +9,7 @@
 <title>Bio-Quantum Psi Lab &amp; Community</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://w3.org' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23180800' stroke='%23e6b828' stroke-width='4'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='%23e6b828' font-family='serif'%3E%CE%A8%3C/text%3E%3C/svg%3E" />
 <link rel="manifest" href="manifest.json" />
-<link rel="stylesheet" href="style.css?v=10" />
+<link rel="stylesheet" href="style.css?v=11" />
 </head>
 <body>
 
@@ -37,15 +37,18 @@
 </header>
 
 <main>
-	<div class="card" style="padding:10px 14px;">
-		<div id="cloudAuthStatus" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;"></div>
+	<div class="card" style="padding:12px 14px;border:1.5px solid var(--accent);background:linear-gradient(90deg, var(--card-hi) 0%, var(--card) 100%);">
+		<div id="cloudAuthStatus" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;"></div>
 	</div>
 
 	<section id="view-dashboard" class="view active">
 		<div class="card">
 			<div class="card-header">
 				<span class="card-title">Subject Telemetry Passport</span>
-				<button class="primary" onclick="openManualSyncModal()">+ Scan / Paste QR</button>
+				<div style="display:flex;flex-wrap:wrap;gap:6px;">
+					<button class="secondary" onclick="openForumDirect()">💬 Research Forum</button>
+					<button class="primary" onclick="openManualSyncModal()">+ Scan / Paste QR</button>
+				</div>
 			</div>
 			<div class="stats-grid">
 				<div class="stat-box">
@@ -158,10 +161,10 @@
 				<span class="card-title">Bio-Quantum Global Research &amp; Community</span>
 			</div>
 			<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px;">
+				<button class="secondary" onclick="showCommunitySub('forum')">💬 Forum Boards</button>
 				<button class="secondary" onclick="showCommunitySub('about')">About &amp; Hardware</button>
 				<button class="secondary" onclick="showCommunitySub('global')">Global Dataset</button>
 				<button class="secondary" onclick="showCommunitySub('leaders')">Leaderboards</button>
-				<button class="secondary" onclick="showCommunitySub('forum')">Forum</button>
 				<button class="ghost" id="btnSubProfile" style="display:none;" onclick="showCommunitySub('profile')">Public Profile</button>
 			</div>
 
@@ -266,7 +269,7 @@
 	</section>
 </main>
 
-<nav class="tabs" style="grid-template-columns: repeat(5, 1fr);">
+<nav class="tabs" style="grid-template-columns: repeat(6, 1fr);">
 	<button class="tab-btn active" onclick="switchTab('dashboard', this)">
 		<span class="tab-icon">◈</span><span>Passport</span>
 	</button>
@@ -275,6 +278,9 @@
 	</button>
 	<button class="tab-btn" onclick="switchTab('trophies', this)">
 		<span class="tab-icon">★</span><span>Trophies</span>
+	</button>
+	<button class="tab-btn" id="tabForumBtn" onclick="openForumDirect()">
+		<span class="tab-icon">💬</span><span>Forum</span>
 	</button>
 	<button class="tab-btn" id="tabCommunityBtn" onclick="switchTab('community', this); showCommunitySub('about');">
 		<span class="tab-icon">🌐</span><span>Lab Hub</span>
@@ -296,9 +302,9 @@
 
 <div class="toast" id="toast"></div>
 
-<script src="app-core.js?v=10"></script>
-<script src="app-ui.js?v=10"></script>
-<script src="cloud.js?v=10"></script>
+<script src="app-core.js?v=11"></script>
+<script src="app-ui.js?v=11"></script>
+<script src="cloud.js?v=11"></script>
 <script>
 function showCommunitySub(sub) {
 	['about', 'global', 'leaders', 'forum', 'profile'].forEach(k => {
@@ -309,6 +315,10 @@ function showCommunitySub(sub) {
 	if (sub === 'global') loadGlobalLabData();
 	if (sub === 'leaders') loadLeaderboards();
 	if (sub === 'forum') renderForumIndex();
+}
+function openForumDirect() {
+	switchTab('community', document.getElementById('tabForumBtn'));
+	showCommunitySub('forum');
 }
 initSupabase();
 </script>
