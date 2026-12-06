@@ -419,7 +419,9 @@ main {
 
 @media (max-width: 700px) {
 	.board-card { grid-template-columns: 1fr; }
-	.thread-card { grid-template-columns: auto 1fr; }
+	.thread-card { grid-template-columns: 44px 1fr; align-items: start; }
+	.thread-card .board-stats-group { grid-column: 1 / -1; width: 100%; justify-content: space-between; }
+	.thread-card .board-latest-box { flex: 1; max-width: none; min-width: 0; }
 	.postbit-card { grid-template-columns: 1fr; }
 	.postbit-sidebar {
 		border-right: none;
