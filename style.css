@@ -87,7 +87,7 @@ button.secondary { background: var(--card-hi); border-color: var(--accent2); col
 button.ghost { background: transparent; border-color: rgba(255, 255, 255, 0.16); color: var(--sub); padding: 5px 10px; font-size: 12px; }
 
 main {
-	max-width: 960px;
+	max-width: 1040px;
 	margin: 0 auto;
 	padding: 16px;
 	display: grid;
@@ -107,6 +107,7 @@ main {
 	justify-content: space-between;
 	margin-bottom: 12px;
 	gap: 8px;
+	flex-wrap: wrap;
 }
 .card-title {
 	font-size: 13px;
@@ -142,7 +143,7 @@ main {
 	backdrop-filter: blur(14px);
 	border-top: 1px solid rgba(255, 255, 255, 0.14);
 	display: grid;
-	grid-template-columns: repeat(4, 1fr);
+	grid-template-columns: repeat(5, 1fr);
 	padding: 6px 8px;
 }
 .tab-btn {
@@ -206,6 +207,227 @@ main {
 	background: var(--card-hi);
 	color: var(--accent2);
 	font-family: var(--font-mono);
+}
+/* Boxed Classic Forum Architecture */
+.forum-breadcrumb {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	background: var(--bg-bot);
+	border: 1px solid rgba(255, 255, 255, 0.12);
+	border-radius: 10px;
+	padding: 10px 12px;
+	font-size: 12px;
+	font-family: var(--font-mono);
+}
+
+.forum-section-box {
+	background: rgba(0, 0, 0, 0.25);
+	border: 1px solid rgba(255, 255, 255, 0.12);
+	border-radius: 12px;
+	padding: 12px;
+	display: grid;
+	gap: 10px;
+}
+
+.forum-section-title {
+	font-size: 11px;
+	font-family: var(--font-mono);
+	text-transform: uppercase;
+	letter-spacing: 1px;
+	color: var(--accent2);
+	font-weight: 800;
+	padding-bottom: 4px;
+	border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.board-card {
+	background: var(--bg-bot);
+	border: 1px solid rgba(255, 255, 255, 0.1);
+	border-radius: 10px;
+	padding: 12px;
+	display: grid;
+	grid-template-columns: 1fr auto;
+	gap: 12px;
+	align-items: center;
+	cursor: pointer;
+	transition: border-color 0.18s ease, transform 0.12s ease;
+}
+.board-card:hover {
+	border-color: var(--accent);
+	transform: translateY(-1px);
+}
+
+.board-main {
+	display: flex;
+	align-items: flex-start;
+	gap: 12px;
+}
+
+.board-icon-box {
+	width: 42px;
+	height: 42px;
+	border-radius: 10px;
+	background: var(--card);
+	border: 1px solid var(--accent);
+	display: grid;
+	place-items: center;
+	font-size: 18px;
+	color: var(--accent);
+	flex-shrink: 0;
+}
+
+.board-stats-group {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+}
+
+.board-stat-pill {
+	background: var(--card);
+	border: 1px solid rgba(255, 255, 255, 0.08);
+	border-radius: 8px;
+	padding: 6px 10px;
+	text-align: center;
+	min-width: 64px;
+	font-family: var(--font-mono);
+}
+.board-stat-pill strong { display: block; font-size: 14px; color: var(--txt); }
+.board-stat-pill span { font-size: 9px; color: var(--sub); text-transform: uppercase; }
+
+.board-latest-box {
+	background: var(--card);
+	border: 1px solid rgba(255, 255, 255, 0.08);
+	border-radius: 8px;
+	padding: 6px 10px;
+	min-width: 180px;
+	max-width: 220px;
+	font-size: 11px;
+}
+
+.thread-card {
+	background: var(--bg-bot);
+	border: 1px solid rgba(255, 255, 255, 0.1);
+	border-radius: 10px;
+	padding: 12px;
+	display: grid;
+	grid-template-columns: auto 1fr auto;
+	gap: 12px;
+	align-items: center;
+	cursor: pointer;
+	transition: border-color 0.18s ease;
+}
+.thread-card:hover { border-color: var(--accent); }
+.thread-card.pinned {
+	border-color: var(--accent2);
+	background: linear-gradient(90deg, rgba(255, 116, 0, 0.08) 0%, var(--bg-bot) 100%);
+}
+
+.postbit-card {
+	background: var(--bg-bot);
+	border: 1px solid rgba(255, 255, 255, 0.12);
+	border-radius: 12px;
+	display: grid;
+	grid-template-columns: 185px 1fr;
+	overflow: hidden;
+}
+
+.postbit-sidebar {
+	background: rgba(0, 0, 0, 0.35);
+	border-right: 1px solid rgba(255, 255, 255, 0.09);
+	padding: 14px 12px;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	text-align: center;
+	gap: 6px;
+}
+
+.postbit-body {
+	padding: 14px;
+	display: flex;
+	flex-direction: column;
+	justify-content: space-between;
+	gap: 10px;
+}
+
+.postbit-header {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 6px;
+	font-size: 11px;
+	font-family: var(--font-mono);
+	color: var(--sub);
+	padding-bottom: 8px;
+	border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.postbit-quote {
+	background: var(--card);
+	border-left: 3px solid var(--accent2);
+	border-radius: 6px;
+	padding: 8px 10px;
+	font-size: 12px;
+	color: var(--sub);
+	margin-bottom: 8px;
+	white-space: pre-wrap;
+}
+
+.avatar-frame {
+	border-radius: 12px;
+	border: 2px solid var(--accent);
+	background: var(--card);
+	overflow: hidden;
+	display: grid;
+	place-items: center;
+	flex-shrink: 0;
+}
+.avatar-frame img, .avatar-frame svg {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	display: block;
+}
+
+.avatar-preset-grid {
+	display: grid;
+	grid-template-columns: repeat(4, 1fr);
+	gap: 8px;
+}
+.avatar-preset-btn {
+	background: var(--bg-bot);
+	border: 2px solid rgba(255, 255, 255, 0.14);
+	border-radius: 10px;
+	padding: 6px;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 4px;
+	font-size: 10px;
+	color: var(--sub);
+}
+.avatar-preset-btn.selected {
+	border-color: var(--accent);
+	background: var(--card-hi);
+	color: var(--txt);
+}
+
+@media (max-width: 700px) {
+	.board-card { grid-template-columns: 1fr; }
+	.thread-card { grid-template-columns: auto 1fr; }
+	.postbit-card { grid-template-columns: 1fr; }
+	.postbit-sidebar {
+		border-right: none;
+		border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+		flex-direction: row;
+		text-align: left;
+		align-items: center;
+	}
 }
 
 /* 3D Wood & Brass Curio Trophy Cabinet */
