@@ -120,6 +120,41 @@ function updateScorePreview() {
 	preview.textContent = `Calculated Z: ${z >= 0 ? '+' : ''}${z.toFixed(2)}σ`;
 	return Number(z.toFixed(2));
 }
+function prefillDiaryFromRun(itemId) {
+	const p = appState.profiles[appState.activeProfile];
+	const item = p.diary.find(d => d.id === itemId);
+	if (!item) return;
+
+	const refSel = document.getElementById('logSyncRef');
+	const label = (item.syncRef || ('Run #' + (item.runId || ''))) + ' • ' + item.exp;
+	let opt = Array.from(refSel.options).find(o => o.value === label);
+	if (!opt) {
+		opt = document.createElement('option');
+		opt.value = label;
+		opt.textContent = label;
+		refSel.insertBefore(opt, refSel.firstChild);
+	}
+	refSel.value = label;
+
+	const expSel = document.getElementById('logExp');
+	if (Array.from(expSel.options).some(o => o.value === item.exp)) {
+		expSel.value = item.exp;
+	}
+	document.getElementById('logRawVal').value = String(item.zScore);
+	updateScorePreview();
+
+	const existingNotes = (item.notes && !item.notes.startsWith('Hardware Run #') && !item.notes.startsWith('Cloud Run #')) ? item.notes : '';
+	document.getElementById('logNotes').value = existingNotes;
+
+	document.querySelectorAll('#tagSelector .tag-chip').forEach(chip => {
+		chip.classList.toggle('selected', (item.tags || []).includes(chip.dataset.tag));
+	});
+
+	window._editingRunItemId = item.id;
+	document.getElementById('logNotes').scrollIntoView({ behavior: 'smooth', block: 'center' });
+	document.getElementById('logNotes').focus();
+	showToast('Logging reflection for ' + (item.syncRef || item.exp));
+}
 
 function saveDiaryEntry() {
 	const exp = document.getElementById('logExp').value;
@@ -133,25 +168,35 @@ function saveDiaryEntry() {
 	const p = appState.profiles[appState.activeProfile];
 	const ts = dateVal ? new Date(dateVal).toISOString() : new Date().toISOString();
 
-	if (exp === 'Zener Precognition' && rawVal && !rawVal.includes('.')) {
-		p.zenerBest = Math.max(p.zenerBest, parseInt(rawVal, 10) || 0);
-	} else if (exp === 'Binary Psi Field' && rawVal && !rawVal.includes('.')) {
-		p.binBest = Math.max(p.binBest, parseInt(rawVal, 10) || 0);
-	} else if (exp === 'PEAR Candle / Wave' && rawVal) {
-		p.pearBest = Math.max(p.pearBest, zScore);
-	}
-	p.runs = Math.max(p.runs, p.diary.length + 1);
+	if (window._editingRunItemId) {
+		const target = p.diary.find(d => d.id === window._editingRunItemId);
+		if (target) {
+			const preservedFlags = (target.tags || []).filter(t => t === 'QR Sync' || t === 'HW Verified' || t === 'Cloud Sync');
+			target.tags = Array.from(new Set([...preservedFlags, ...tags]));
+			target.notes = notes || target.notes;
+		}
+		window._editingRunItemId = null;
+	} else {
+		if (exp === 'Zener Precognition' && rawVal && !rawVal.includes('.')) {
+			p.zenerBest = Math.max(p.zenerBest, parseInt(rawVal, 10) || 0);
+		} else if (exp === 'Binary Psi Field' && rawVal && !rawVal.includes('.')) {
+			p.binBest = Math.max(p.binBest, parseInt(rawVal, 10) || 0);
+		} else if (exp === 'PEAR Candle / Wave' && rawVal) {
+			p.pearBest = Math.max(p.pearBest, zScore);
+		}
+		p.runs = Math.max(p.runs, p.diary.length + 1);
 
-	p.diary.unshift({
-		id: `LOG-${Date.now()}`,
-		ts,
-		syncRef,
-		exp,
-		rawScore: rawVal ? `${rawVal} (${zScore >= 0 ? '+' : ''}${zScore.toFixed(2)}σ)` : `${zScore >= 0 ? '+' : ''}${zScore.toFixed(2)}σ`,
-		zScore,
-		tags,
-		notes: notes || '(No written note)'
-	});
+		p.diary.unshift({
+			id: `LOG-${Date.now()}`,
+			ts,
+			syncRef,
+			exp,
+			rawScore: rawVal ? `${rawVal} (${zScore >= 0 ? '+' : ''}${zScore.toFixed(2)}σ)` : `${zScore >= 0 ? '+' : ''}${zScore.toFixed(2)}σ`,
+			zScore,
+			tags,
+			notes: notes || '(No written note)'
+		});
+	}
 
 	document.getElementById('logRawVal').value = '';
 	document.getElementById('logNotes').value = '';
@@ -160,8 +205,12 @@ function saveDiaryEntry() {
 
 	saveState();
 	renderAll();
+	if (typeof syncLocalToCloud === 'function' && typeof sbSession !== 'undefined' && sbSession && sbSession.user) {
+		syncLocalToCloud();
+	}
 	showToast('Diary entry linked & saved');
 }
+
 function deleteDiaryEntry(id) {
 	const p = appState.profiles[appState.activeProfile];
 	p.diary = p.diary.filter(item => item.id !== id);
@@ -220,7 +269,6 @@ function renderAll() {
 	renderTrophies(p);
 	renderCorrelations(p);
 }
-
 function renderChart(p) {
 	const svg = document.getElementById('driftChart');
 	const points = p.diary.slice().reverse().map(d => d.zScore);
@@ -272,6 +320,14 @@ function renderDiary(p) {
 
 		const rightSpan = document.createElement('span');
 		rightSpan.textContent = dt + ' ';
+
+		const logBtn = document.createElement('button');
+		logBtn.className = 'secondary';
+		logBtn.style.cssText = 'margin-left:6px;padding:2px 8px;font-size:11px;';
+		logBtn.textContent = '+ Log Diary';
+		logBtn.onclick = () => prefillDiaryFromRun(item.id);
+		rightSpan.appendChild(logBtn);
+
 		const delBtn = document.createElement('button');
 		delBtn.className = 'ghost';
 		delBtn.style.cssText = 'margin-left:6px;padding:1px 6px;';
@@ -308,12 +364,13 @@ function renderDiary(p) {
 		list.appendChild(card);
 	});
 }
+
 function renderCorrelations(p) {
 	const el = document.getElementById('correlationInsight');
 	const tagStats = {};
 	p.diary.forEach(entry => {
 		(entry.tags || []).forEach(tag => {
-			if (tag === 'QR Sync' || tag === 'HW Verified') return;
+			if (tag === 'QR Sync' || tag === 'HW Verified' || tag === 'Cloud Sync') return;
 			if (!tagStats[tag]) tagStats[tag] = { sum: 0, count: 0 };
 			tagStats[tag].sum += entry.zScore;
 			tagStats[tag].count += 1;
@@ -378,7 +435,7 @@ function switchTab(name, btn) {
 	document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
 	document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
 	document.getElementById('view-' + name).classList.add('active');
-	btn.classList.add('active');
+	if (btn) btn.classList.add('active');
 }
 
 let serialPort = null, serialWriter = null;
