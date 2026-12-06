@@ -29,6 +29,91 @@ const BADGES = [
 	{ code:'TRI', icon:'▲', title:'TRIAD SEEKER', desc:'Complete all 3 experiment labs' }
 ];
 
+const FORUM_BOARDS = [
+	{
+		section: 'Research & Field Data',
+		id: 'Psy Technique & Discussions',
+		icon: '👁',
+		title: 'Psy Technique & Discussions',
+		desc: 'Mental states, focus protocols, Ganzfeld & meditation prep, and subjective experiences.'
+	},
+	{
+		section: 'Research & Field Data',
+		id: 'Verified Telemetry & Run Logs',
+		icon: '◈',
+		title: 'Verified Telemetry & Run Logs',
+		desc: 'Share QR-verified Zener, PEAR drift, and Binary Psi sessions with full state tags.'
+	},
+	{
+		section: 'Research & Field Data',
+		id: 'Science, Protocols & Research',
+		icon: '⚛',
+		title: 'Science, Protocols & Research',
+		desc: 'Statistical methodology, quantum foundations, experimental controls, and peer review.'
+	},
+	{
+		section: 'Engineering & Lab Commons',
+		id: 'Hardware & DIY Builds',
+		icon: '⚡',
+		title: 'Hardware & DIY Builds',
+		desc: 'ESP32-S3 handhelds, Zener avalanche noise circuits, custom enclosures, and firmware.'
+	},
+	{
+		section: 'Engineering & Lab Commons',
+		id: 'Lab Updates & Researcher Lounge',
+		icon: '✦',
+		title: 'Lab Updates & Researcher Lounge',
+		desc: 'Pinned app releases, researcher introductions, bug reports, and general discussion.'
+	}
+];
+
+const AVATAR_PRESETS = {
+	zener_eye: {
+		label: 'Oracle Eye',
+		svg: (c) => `<svg viewBox="0 0 100 100" xmlns="http://w3.org"><rect width="100" height="100" fill="#120a04"/><circle cx="50" cy="50" r="42" fill="none" stroke="${c}" stroke-width="2.5" stroke-dasharray="4 3"/><path d="M12 50 Q50 18 88 50 Q50 82 12 50 Z" fill="none" stroke="${c}" stroke-width="3.5"/><circle cx="50" cy="50" r="14" fill="${c}" fill-opacity="0.22" stroke="${c}" stroke-width="3"/><circle cx="50" cy="50" r="6" fill="${c}"/><line x1="50" y1="6" x2="50" y2="18" stroke="${c}" stroke-width="2.5"/><line x1="50" y1="82" x2="50" y2="94" stroke="${c}" stroke-width="2.5"/></svg>`
+	},
+	zener_star: {
+		label: 'Zener Star',
+		svg: (c) => `<svg viewBox="0 0 100 100" xmlns="http://w3.org"><rect width="100" height="100" fill="#0d0b1a"/><polygon points="50,10 61,38 91,38 67,56 76,85 50,67 24,85 33,56 9,38 39,38" fill="${c}" fill-opacity="0.2" stroke="${c}" stroke-width="3.5" stroke-linejoin="round"/><circle cx="50" cy="50" r="8" fill="${c}"/></svg>`
+	},
+	wave_scope: {
+		label: 'PEAR Scope',
+		svg: (c) => `<svg viewBox="0 0 100 100" xmlns="http://w3.org"><rect width="100" height="100" fill="#06140c"/><rect x="10" y="10" width="80" height="80" rx="12" fill="none" stroke="${c}" stroke-width="3"/><line x1="10" y1="50" x2="90" y2="50" stroke="${c}" stroke-opacity="0.35" stroke-width="1.5" stroke-dasharray="3 3"/><path d="M14 50 Q28 16 42 50 T70 50 T86 32" fill="none" stroke="${c}" stroke-width="4" stroke-linecap="round"/><circle cx="86" cy="32" r="4.5" fill="#ffffff"/></svg>`
+	},
+	quantum_atom: {
+		label: 'Qubit Core',
+		svg: (c) => `<svg viewBox="0 0 100 100" xmlns="http://w3.org"><rect width="100" height="100" fill="#080c18"/><ellipse cx="50" cy="50" rx="40" ry="15" transform="rotate(30 50 50)" fill="none" stroke="${c}" stroke-width="2.8"/><ellipse cx="50" cy="50" rx="40" ry="15" transform="rotate(-30 50 50)" fill="none" stroke="${c}" stroke-width="2.8"/><ellipse cx="50" cy="50" rx="40" ry="15" transform="rotate(90 50 50)" fill="none" stroke="${c}" stroke-width="2.8"/><circle cx="50" cy="50" r="9" fill="${c}"/></svg>`
+	}
+};
+Object.assign(AVATAR_PRESETS, {
+	brass_dial: {
+		label: 'Chrono Dial',
+		svg: (c) => `<svg viewBox="0 0 100 100" xmlns="http://w3.org"><rect width="100" height="100" fill="#1c1006"/><circle cx="50" cy="50" r="40" fill="none" stroke="${c}" stroke-width="4"/><circle cx="50" cy="50" r="31" fill="none" stroke="${c}" stroke-width="1.5" stroke-dasharray="2 4"/><polygon points="50,16 55,50 50,56 45,50" fill="${c}"/><polygon points="50,84 54,50 46,50" fill="${c}" fill-opacity="0.45"/><circle cx="50" cy="50" r="5" fill="#fff"/></svg>`
+	},
+	sacred_tri: {
+		label: 'Triad Seal',
+		svg: (c) => `<svg viewBox="0 0 100 100" xmlns="http://w3.org"><rect width="100" height="100" fill="#140618"/><polygon points="50,12 86,76 14,76" fill="none" stroke="${c}" stroke-width="3.2"/><polygon points="50,88 86,24 14,24" fill="none" stroke="${c}" stroke-width="2.2" stroke-opacity="0.7"/><circle cx="50" cy="50" r="14" fill="${c}" fill-opacity="0.2" stroke="${c}" stroke-width="2.5"/></svg>`
+	},
+	zener_waves: {
+		label: 'Psi Waves',
+		svg: (c) => `<svg viewBox="0 0 100 100" xmlns="http://w3.org"><rect width="100" height="100" fill="#06161c"/><path d="M16 30 Q33 18 50 30 T84 30" fill="none" stroke="${c}" stroke-width="4.5" stroke-linecap="round"/><path d="M16 50 Q33 38 50 50 T84 50" fill="none" stroke="${c}" stroke-width="4.5" stroke-linecap="round"/><path d="M16 70 Q33 58 50 70 T84 70" fill="none" stroke="${c}" stroke-width="4.5" stroke-linecap="round"/></svg>`
+	},
+	entropy_chip: {
+		label: 'Zener Diode',
+		svg: (c) => `<svg viewBox="0 0 100 100" xmlns="http://w3.org"><rect width="100" height="100" fill="#121216"/><rect x="26" y="26" width="48" height="48" rx="8" fill="${c}" fill-opacity="0.16" stroke="${c}" stroke-width="3.5"/><line x1="12" y1="38" x2="26" y2="38" stroke="${c}" stroke-width="3"/><line x1="12" y1="62" x2="26" y2="62" stroke="${c}" stroke-width="3"/><line x1="74" y1="38" x2="88" y2="38" stroke="${c}" stroke-width="3"/><line x1="74" y1="62" x2="88" y2="62" stroke="${c}" stroke-width="3"/><text x="50" y="58" font-size="26" text-anchor="middle" fill="${c}" font-family="serif" font-weight="bold">Ψ</text></svg>`
+	}
+});
+
+function renderAvatarHTML(prof, sizePx = 44) {
+	const p = prof || {};
+	const color = p.avatar_color || 'var(--accent)';
+	if (p.avatar_type === 'upload' && p.avatar_val && p.avatar_val.startsWith('data:image/')) {
+		return `<div class="avatar-frame" style="width:${sizePx}px;height:${sizePx}px;border-color:${color};"><img src="${p.avatar_val}" alt="Avatar" /></div>`;
+	}
+	const key = (p.avatar_val && AVATAR_PRESETS[p.avatar_val]) ? p.avatar_val : 'zener_eye';
+	return `<div class="avatar-frame" style="width:${sizePx}px;height:${sizePx}px;border-color:${color};">${AVATAR_PRESETS[key].svg(color)}</div>`;
+}
+
 const STORAGE_KEY = 'bq_lab_state_v2';
 let appState = {
 	theme: 0,
@@ -93,7 +178,6 @@ function createManualProfile() {
 	renderAll();
 	showToast(`Switched to ${clean}`);
 }
-
 function computeSipTag6(msg) {
 	const MASK = 0xFFFFFFFFFFFFFFFFn;
 	let v0 = 0x42515F5A454E4552n ^ 0x736f6d6570736575n;
@@ -285,6 +369,7 @@ function applyParsedSync(data, noteText = '') {
 	const vBadge = data.verified ? ' [HW VERIFIED]' : '';
 	showToast('Synced ' + name + ' • +' + addedBatchCount + ' New Runs' + vBadge);
 }
+
 function getRankTitle(runs) {
 	if (runs >= 100) return 'LV.5 SAGE';
 	if (runs >= 50) return 'LV.4 ORACLE';
