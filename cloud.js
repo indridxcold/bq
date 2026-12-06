@@ -881,7 +881,7 @@ async function renderForumIndex() {
 		recentItems.forEach(item => {
 			const parentThread = item.parent_id ? threads.find(t => t.id === item.parent_id) : item;
 			if (!parentThread) return;
-			const uName = item.profiles ? item.profiles.username : 'RESEARCHER';
+			const uName = item.is_deleted ? '[Deleted Researcher]' : (item.profiles ? item.profiles.username : 'RESEARCHER');
 			const dt = new Date(item.created_at).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 			const row = document.createElement('div');
 			row.className = 'diary-entry';
