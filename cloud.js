@@ -837,7 +837,7 @@ async function renderForumIndex() {
 
 			let latestHtml = '<div style="color:var(--sub);">No topics yet</div>';
 			if (latestThread && latestItem) {
-				const uName = latestItem.profiles ? latestItem.profiles.username : 'RESEARCHER';
+				const uName = latestItem.is_deleted ? '[Deleted Researcher]' : (latestItem.profiles ? latestItem.profiles.username : 'RESEARCHER');
 				const dtStr = new Date(latestItem.created_at).toLocaleDateString([], { month: 'short', day: 'numeric' });
 				latestHtml =
 					'<div style="font-weight:700;color:var(--accent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + escapeHtml(latestThread.title) + '</div>' +
@@ -965,13 +965,22 @@ async function renderForumCategory(categoryId, page = 1) {
 		box.appendChild(empty);
 	} else {
 		pageItems.forEach(t => {
-			const prof = t.profiles || {};
+			const isDel = !!t.is_deleted;
+			const prof = isDel
+				? { username: '[Deleted Researcher]', total_runs: 0, avatar_type: 'preset', avatar_val: 'scrying_orb', avatar_color: '#666666' }
+				: (t.profiles || {});
 			const uName = prof.username || 'RESEARCHER';
+			const byline = isDel
+				? 'Started by <span style="font-style:italic;">[Deleted Researcher]</span>'
+				: 'Started by <strong>' + escapeHtml(uName) + '</strong> (' + getRankTitle(prof.total_runs || 0) + ')';
+
 			const lastP = lastPostMap[t.id] || t;
-			const lastUser = (lastP.profiles && lastP.profiles.username) ? lastP.profiles.username : uName;
+			const lastUser = lastP.is_deleted
+				? '[Deleted Researcher]'
+				: ((lastP.profiles && lastP.profiles.username) ? lastP.profiles.username : uName);
 			const lastDt = new Date(lastP.created_at).toLocaleDateString([], { month: 'short', day: 'numeric' });
-			const preview = (t.body || '').replace(/\s+/g, ' ').slice(0, 95);
-			const runBadge = t.attached_run ? '<span class="mini-pill" style="margin-left:6px;">VERIFIED RUN #' + t.attached_run.device_run_id + '</span>' : '';
+			const preview = isDel ? '[Original post removed by author]' : (t.body || '').replace(/\s+/g, ' ').slice(0, 95);
+			const runBadge = (!isDel && t.attached_run) ? '<span class="mini-pill" style="margin-left:6px;">VERIFIED RUN #' + t.attached_run.device_run_id + '</span>' : '';
 
 			const card = document.createElement('div');
 			card.className = 'thread-card';
@@ -982,7 +991,7 @@ async function renderForumCategory(categoryId, page = 1) {
 				'<div style="min-width:0;">' +
 					'<div style="font-weight:800;font-size:14px;color:var(--accent);">' + escapeHtml(t.title) + runBadge + '</div>' +
 					'<div style="font-size:12px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px;">' + escapeHtml(preview) + '</div>' +
-					'<div style="font-size:11px;font-family:var(--font-mono);color:var(--sub);margin-top:4px;">Started by <strong>' + escapeHtml(uName) + '</strong> (' + getRankTitle(prof.total_runs || 0) + ')</div>' +
+					'<div style="font-size:11px;font-family:var(--font-mono);color:var(--sub);margin-top:4px;">' + byline + '</div>' +
 				'</div>' +
 				'<div class="board-stats-group">' +
 					'<div class="board-stat-pill"><strong>' + (replyMap[t.id] || 0) + '</strong><span>Replies</span></div>' +
@@ -994,6 +1003,7 @@ async function renderForumCategory(categoryId, page = 1) {
 
 			box.appendChild(card);
 		});
+
 	}
 	container.appendChild(box);
 
