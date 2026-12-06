@@ -185,10 +185,15 @@ function updateCloudAuthUI() {
 	}
 }
 
+const TURNSTILE_SITE_KEY = '0x4AAAAAAGiW_wbhXorTrny5';
+let turnstileWidgetId = null;
+let turnstileToken = '';
+
 function openAuthModal() {
 	document.getElementById('syncModalTitle').textContent = 'Researcher Cloud Account';
 	const body = document.getElementById('syncModalBody');
 	body.innerHTML = '';
+	turnstileToken = '';
 
 	const userIn = document.createElement('input');
 	userIn.id = 'authUser';
@@ -202,7 +207,11 @@ function openAuthModal() {
 	const passIn = document.createElement('input');
 	passIn.id = 'authPass';
 	passIn.type = 'password';
-	passIn.placeholder = 'Password (min 6 characters)';
+	passIn.placeholder = 'Password (min 8 characters)';
+
+	const captchaBox = document.createElement('div');
+	captchaBox.id = 'turnstileContainer';
+	captchaBox.style.cssText = 'min-height:66px;display:flex;justify-content:center;align-items:center;';
 
 	const row = document.createElement('div');
 	row.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:8px;';
@@ -222,8 +231,21 @@ function openAuthModal() {
 	body.appendChild(userIn);
 	body.appendChild(emailIn);
 	body.appendChild(passIn);
+	body.appendChild(captchaBox);
 	body.appendChild(row);
 	document.getElementById('syncModal').classList.add('open');
+
+	if (window.turnstile) {
+		try {
+			if (turnstileWidgetId !== null) window.turnstile.remove(turnstileWidgetId);
+			turnstileWidgetId = window.turnstile.render('#turnstileContainer', {
+				sitekey: TURNSTILE_SITE_KEY,
+				theme: 'dark',
+				callback: (tok) => { turnstileToken = tok; },
+				'expired-callback': () => { turnstileToken = ''; }
+			});
+		} catch (e) {}
+	}
 }
 
 async function handleEmailAuth(isSignUp) {
@@ -231,20 +253,32 @@ async function handleEmailAuth(isSignUp) {
 	const password = document.getElementById('authPass').value;
 	const handle = (document.getElementById('authUser').value.trim() || appState.activeProfile).toUpperCase().replace(/[^A-Z0-9_ -]/g, '').slice(0, 14);
 
-	if (!email || password.length < 6) {
-		showToast('Enter valid email & 6+ char password');
+	if (!email || password.length < 8) {
+		showToast('Enter valid email & 8+ char password');
+		return;
+	}
+	if (window.turnstile && !turnstileToken) {
+		showToast('Please complete the verification check first');
 		return;
 	}
 
 	const endpoint = isSignUp ? '/auth/v1/signup' : '/auth/v1/token?grant_type=password';
+	const payload = isSignUp
+		? { email, password, data: { username: handle }, gotrue_meta_security: { captcha_token: turnstileToken } }
+		: { email, password, gotrue_meta_security: { captcha_token: turnstileToken } };
+
 	try {
 		const res = await fetch(SUPABASE_URL + endpoint, {
 			method: 'POST',
 			headers: sbHeaders(false),
-			body: JSON.stringify(isSignUp ? { email, password, data: { username: handle } } : { email, password })
+			body: JSON.stringify(payload)
 		});
 		const data = await res.json();
 		if (!res.ok) {
+			if (window.turnstile && turnstileWidgetId !== null) {
+				window.turnstile.reset(turnstileWidgetId);
+				turnstileToken = '';
+			}
 			showToast(data.msg || data.error_description || 'Authentication failed');
 			return;
 		}
