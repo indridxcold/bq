@@ -560,3 +560,96 @@ svg { width: 100%; height: auto; display: block; }
 	box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
 	display: none;
 }
+/* ZenPsi Interactive Shell Mockups */
+.zenpsi-showcase-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+	gap: 14px;
+	margin-top: 8px;
+}
+.zenpsi-unit {
+	border-radius: 14px 14px 36px 14px;
+	padding: 14px 14px 22px;
+	border: 2px solid rgba(255, 255, 255, 0.25);
+	box-shadow: inset 0 2px 10px rgba(255, 255, 255, 0.22), 0 10px 24px rgba(0, 0, 0, 0.55);
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+}
+.zenpsi-unit.crimson { background: linear-gradient(145deg, rgba(190, 18, 28, 0.88), rgba(95, 6, 12, 0.94)); }
+.zenpsi-unit.lagoon { background: linear-gradient(145deg, rgba(14, 155, 130, 0.88), rgba(8, 72, 118, 0.94)); }
+.zenpsi-unit.atomic { background: linear-gradient(145deg, rgba(132, 46, 205, 0.88), rgba(58, 16, 110, 0.94)); }
+
+.zenpsi-bezel {
+	background: #141418;
+	border-radius: 10px 10px 24px 10px;
+	padding: 10px 12px 12px;
+	border: 2px solid #2b2b34;
+}
+.zenpsi-bezel-top {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	font-size: 9px;
+	font-family: var(--font-mono);
+	letter-spacing: 1px;
+	color: #9a9aa6;
+	margin-bottom: 6px;
+}
+.zenpsi-led {
+	width: 7px;
+	height: 7px;
+	border-radius: 50%;
+	background: #ff3b30;
+	box-shadow: 0 0 6px #ff3b30;
+	display: inline-block;
+	margin-right: 4px;
+}
+.zenpsi-lcd {
+	aspect-ratio: 4 / 3;
+	border-radius: 4px;
+	padding: 8px;
+	font-family: var(--font-mono);
+	font-size: 10px;
+	display: flex;
+	flex-direction: column;
+	justify-content: space-between;
+	border: 1px solid rgba(255, 255, 255, 0.14);
+}
+.zenpsi-controls-row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: 4px 8px;
+}
+.zenpsi-dpad {
+	width: 44px;
+	height: 44px;
+	position: relative;
+}
+.zenpsi-dpad::before, .zenpsi-dpad::after {
+	content: "";
+	position: absolute;
+	background: #1c1c22;
+	border-radius: 3px;
+	box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+}
+.zenpsi-dpad::before { top: 0; left: 15px; width: 14px; height: 44px; }
+.zenpsi-dpad::after { top: 15px; left: 0; width: 44px; height: 14px; }
+.zenpsi-ab {
+	display: flex;
+	gap: 8px;
+	transform: rotate(-22deg);
+}
+.zenpsi-btn-ab {
+	width: 20px;
+	height: 20px;
+	border-radius: 50%;
+	background: #1c1c22;
+	color: rgba(255, 255, 255, 0.45);
+	font-size: 9px;
+	font-family: var(--font-mono);
+	display: grid;
+	place-items: center;
+	box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+}
