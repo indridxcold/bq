@@ -17,6 +17,25 @@ function sbHeaders(withAuth = false) {
 	return h;
 }
 
+async function refreshSupabaseSession() {
+	if (!sbSession || !sbSession.refresh_token) return false;
+	try {
+		const res = await fetch(SUPABASE_URL + '/auth/v1/token?grant_type=refresh_token', {
+			method: 'POST',
+			headers: sbHeaders(false),
+			body: JSON.stringify({ refresh_token: sbSession.refresh_token })
+		});
+		if (!res.ok) return false;
+		const data = await res.json();
+		if (data && data.access_token) {
+			sbSession = data;
+			localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(sbSession));
+			return true;
+		}
+	} catch (e) {}
+	return false;
+}
+
 async function initSupabase() {
 	try {
 		const saved = localStorage.getItem(AUTH_STORAGE_KEY);
@@ -24,6 +43,7 @@ async function initSupabase() {
 	} catch (e) { sbSession = null; }
 
 	if (sbSession && sbSession.user) {
+		await refreshSupabaseSession();
 		await loadMyCloudProfile();
 		await syncCloudToLocal(true);
 	}
@@ -33,9 +53,14 @@ async function initSupabase() {
 async function loadMyCloudProfile(fallbackHandle = '') {
 	if (!sbSession || !sbSession.user) { cloudProfile = null; return; }
 	try {
-		const res = await fetch(SUPABASE_URL + '/rest/v1/profiles?id=eq.' + sbSession.user.id + '&select=*', {
+		let res = await fetch(SUPABASE_URL + '/rest/v1/profiles?id=eq.' + sbSession.user.id + '&select=*', {
 			headers: sbHeaders(true)
 		});
+		if (res.status === 401 && await refreshSupabaseSession()) {
+			res = await fetch(SUPABASE_URL + '/rest/v1/profiles?id=eq.' + sbSession.user.id + '&select=*', {
+				headers: sbHeaders(true)
+			});
+		}
 		const rows = await res.json();
 		if (Array.isArray(rows) && rows.length > 0) {
 			cloudProfile = rows[0];
@@ -105,15 +130,15 @@ function updateCloudAuthUI() {
 		btnEdit.onclick = openEditProfileModal;
 
 		const btnUp = document.createElement('button');
-		btnUp.className = 'secondary';
-		btnUp.textContent = '↑ Sync Up';
-		btnUp.title = 'Upload Local Runs to Cloud';
+		btnUp.className = 'primary';
+		btnUp.textContent = '☁ Upload to Cloud';
+		btnUp.title = 'Save your handheld runs from this device up to the cloud';
 		btnUp.onclick = syncLocalToCloud;
 
 		const btnDown = document.createElement('button');
-		btnDown.className = 'secondary';
-		btnDown.textContent = '↓ Sync Down';
-		btnDown.title = 'Pull Cloud Runs to This Device';
+		btnDown.className = 'ghost';
+		btnDown.textContent = '☁ Download from Cloud';
+		btnDown.title = 'Restore saved cloud runs onto a new or cleared device';
 		btnDown.onclick = () => syncCloudToLocal(false);
 
 		const btnPub = document.createElement('button');
@@ -159,6 +184,7 @@ function updateCloudAuthUI() {
 		box.appendChild(right);
 	}
 }
+
 function openAuthModal() {
 	document.getElementById('syncModalTitle').textContent = 'Researcher Cloud Account';
 	const body = document.getElementById('syncModalBody');
@@ -249,11 +275,17 @@ async function syncCloudToLocal(silent = false) {
 		return;
 	}
 	try {
-		const res = await fetch(SUPABASE_URL + '/rest/v1/quantum_runs?user_id=eq.' + sbSession.user.id + '&order=device_run_id.asc&limit=500', {
+		const prevProfile = appState.profiles[appState.activeProfile] || { runs: 0, zenerBest: 0, pearBest: 0, binBest: 0, diary: [] };
+		let res = await fetch(SUPABASE_URL + '/rest/v1/quantum_runs?user_id=eq.' + sbSession.user.id + '&order=device_run_id.asc&limit=500', {
 			headers: sbHeaders(true)
 		});
+		if (res.status === 401 && await refreshSupabaseSession()) {
+			res = await fetch(SUPABASE_URL + '/rest/v1/quantum_runs?user_id=eq.' + sbSession.user.id + '&order=device_run_id.asc&limit=500', {
+				headers: sbHeaders(true)
+			});
+		}
 		if (!res.ok) {
-			if (!silent) showToast('Cloud pull failed (' + res.status + ')');
+			if (!silent) showToast('Download failed (' + res.status + ')');
 			return;
 		}
 		const cloudRuns = await res.json();
@@ -266,6 +298,10 @@ async function syncCloudToLocal(silent = false) {
 		appState.activeProfile = profName;
 		const p = appState.profiles[profName];
 		if (!p.syncedRunIds) p.syncedRunIds = [];
+
+		p.zenerBest = Math.max(p.zenerBest, prevProfile.zenerBest || 0);
+		p.pearBest = Math.max(p.pearBest, prevProfile.pearBest || 0);
+		p.binBest = Math.max(p.binBest, prevProfile.binBest || 0);
 
 		let addedCount = 0;
 		cloudRuns.forEach(r => {
@@ -305,37 +341,49 @@ async function syncCloudToLocal(silent = false) {
 		});
 
 		const maxRunId = cloudRuns.length ? Math.max(...cloudRuns.map(r => Number(r.device_run_id) || 0)) : 0;
-		p.runs = Math.max(p.runs, Number(cloudProfile.total_runs) || 0, maxRunId, p.diary.length);
+		p.runs = Math.max(p.runs, prevProfile.runs || 0, Number(cloudProfile.total_runs) || 0, maxRunId, p.diary.length);
 		p.diary.sort((a, b) => (b.runId || 0) - (a.runId || 0));
 
 		saveState();
 		renderAll();
 		if (!silent) {
-			showToast('Pulled ' + addedCount + ' run(s) • Total: ' + p.runs);
+			showToast('Downloaded ' + addedCount + ' new run(s) • Total: ' + p.runs);
 		}
 	} catch (e) {
-		if (!silent) showToast('Sync error');
+		if (!silent) showToast('Download error');
 	}
 }
 
 async function syncLocalToCloud() {
 	if (!sbSession || !sbSession.user) { openAuthModal(); return; }
-	const p = appState.profiles[appState.activeProfile];
-	let validRuns = (p.diary || []).filter(d => d.runId && d.exp !== 'Handheld QR Sync');
+	const allProfiles = Object.values(appState.profiles || {});
+	const activeP = appState.profiles[appState.activeProfile] || { runs: 0, diary: [] };
 
-	// Backfill any unnumbered summary/manual runs up to p.runs so new runs (e.g. Run #11) always upload
-	const existingIds = new Set(validRuns.map(r => Number(r.runId)));
-	const totalLocal = Math.max(Number(p.runs) || 0, validRuns.length);
-	for (let rid = 1; rid <= totalLocal; rid++) {
-		if (!existingIds.has(rid)) {
-			const fallbackEntry = (p.diary || []).find(d => !d.runId) || {};
-			const zVal = Number(fallbackEntry.zScore) || Number(p.pearBest) || Number(((p.zenerBest - 5) / 2).toFixed(2)) || 0;
+	const byRunId = new Map();
+	allProfiles.forEach(prof => {
+		(prof.diary || []).forEach(d => {
+			if (d.runId && d.exp !== 'Handheld QR Sync') {
+				byRunId.set(Number(d.runId), d);
+			}
+		});
+	});
+
+	const highestLocalRuns = Math.max(
+		Number(activeP.runs) || 0,
+		...allProfiles.map(prof => Number(prof.runs) || 0),
+		byRunId.size
+	);
+
+	for (let rid = 1; rid <= highestLocalRuns; rid++) {
+		if (!byRunId.has(rid)) {
+			const fallbackEntry = (activeP.diary || []).find(d => !d.runId) || {};
+			const zVal = Number(fallbackEntry.zScore) || Number(activeP.pearBest) || Number(((activeP.zenerBest - 5) / 2).toFixed(2)) || 0;
 			const expType = (fallbackEntry.exp && fallbackEntry.exp !== 'Handheld QR Sync')
 				? fallbackEntry.exp
-				: (p.pearBest !== 0 ? 'PEAR Candle / Wave' : (p.zenerBest > 0 ? 'Zener Precognition' : 'Binary Psi Field'));
+				: (activeP.pearBest !== 0 ? 'PEAR Candle / Wave' : (activeP.zenerBest > 0 ? 'Zener Precognition' : 'Binary Psi Field'));
 			const rawStr = fallbackEntry.rawScore || ((zVal >= 0 ? '+' : '') + zVal.toFixed(2) + 'σ');
 
-			validRuns.push({
+			byRunId.set(rid, {
 				runId: rid,
 				exp: expType,
 				rawScore: rawStr,
@@ -346,6 +394,7 @@ async function syncLocalToCloud() {
 		}
 	}
 
+	const validRuns = Array.from(byRunId.values());
 	if (!validRuns.length) {
 		showToast('Scan a handheld QR page with runs first');
 		return;
@@ -362,13 +411,20 @@ async function syncLocalToCloud() {
 		hw_verified: (r.tags || []).includes('HW Verified')
 	}));
 
-	const res = await fetch(SUPABASE_URL + '/rest/v1/quantum_runs?on_conflict=user_id,device_run_id', {
+	let res = await fetch(SUPABASE_URL + '/rest/v1/quantum_runs?on_conflict=user_id,device_run_id', {
 		method: 'POST',
 		headers: Object.assign({}, sbHeaders(true), { 'Prefer': 'resolution=merge-duplicates' }),
 		body: JSON.stringify(rows)
 	});
+	if (res.status === 401 && await refreshSupabaseSession()) {
+		res = await fetch(SUPABASE_URL + '/rest/v1/quantum_runs?on_conflict=user_id,device_run_id', {
+			method: 'POST',
+			headers: Object.assign({}, sbHeaders(true), { 'Prefer': 'resolution=merge-duplicates' }),
+			body: JSON.stringify(rows)
+		});
+	}
 	if (!res.ok) {
-		showToast('Upload failed (' + res.status + ')');
+		showToast('Upload failed (' + res.status + ') — try signing in again');
 		return;
 	}
 
@@ -386,6 +442,7 @@ async function syncLocalToCloud() {
 	updateCloudAuthUI();
 	showToast('Uploaded ' + rows.length + ' run(s) to Cloud!');
 }
+
 let editAvatarDraft = { type: 'preset', val: 'zener_eye', color: '#e6b828' };
 
 function openEditProfileModal() {
