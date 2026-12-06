@@ -211,7 +211,8 @@ function openAuthModal() {
 
 	const captchaBox = document.createElement('div');
 	captchaBox.id = 'turnstileContainer';
-	captchaBox.style.cssText = 'min-height:66px;display:flex;justify-content:center;align-items:center;';
+	captchaBox.style.cssText = 'min-height:66px;display:flex;justify-content:center;align-items:center;font-size:11px;color:var(--sub);';
+	captchaBox.textContent = 'Loading Cloudflare verification...';
 
 	const row = document.createElement('div');
 	row.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:8px;';
@@ -235,19 +236,29 @@ function openAuthModal() {
 	body.appendChild(row);
 	document.getElementById('syncModal').classList.add('open');
 
-	if (window.turnstile) {
-		try {
-			if (turnstileWidgetId !== null) window.turnstile.remove(turnstileWidgetId);
-			turnstileWidgetId = window.turnstile.render('#turnstileContainer', {
-				sitekey: TURNSTILE_SITE_KEY,
-				theme: 'dark',
-				callback: (tok) => { turnstileToken = tok; },
-				'expired-callback': () => { turnstileToken = ''; }
-			});
-		} catch (e) {}
-	}
+	let tries = 0;
+	const mountTurnstile = () => {
+		const el = document.getElementById('turnstileContainer');
+		if (!el) return;
+		if (window.turnstile) {
+			el.textContent = '';
+			try {
+				if (turnstileWidgetId !== null) window.turnstile.remove(turnstileWidgetId);
+				turnstileWidgetId = window.turnstile.render('#turnstileContainer', {
+					sitekey: TURNSTILE_SITE_KEY,
+					theme: 'dark',
+					callback: (tok) => { turnstileToken = tok; },
+					'expired-callback': () => { turnstileToken = ''; }
+				});
+			} catch (e) {}
+		} else if (tries++ < 25) {
+			setTimeout(mountTurnstile, 200);
+		} else {
+			el.textContent = 'Verification widget blocked by browser/network';
+		}
+	};
+	mountTurnstile();
 }
-
 async function handleEmailAuth(isSignUp) {
 	const email = document.getElementById('authEmail').value.trim();
 	const password = document.getElementById('authPass').value;
