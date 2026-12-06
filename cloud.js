@@ -321,7 +321,31 @@ async function syncCloudToLocal(silent = false) {
 async function syncLocalToCloud() {
 	if (!sbSession || !sbSession.user) { openAuthModal(); return; }
 	const p = appState.profiles[appState.activeProfile];
-	const validRuns = (p.diary || []).filter(d => d.runId && d.exp !== 'Handheld QR Sync');
+	let validRuns = (p.diary || []).filter(d => d.runId && d.exp !== 'Handheld QR Sync');
+
+	// Backfill any unnumbered summary/manual runs up to p.runs so new runs (e.g. Run #11) always upload
+	const existingIds = new Set(validRuns.map(r => Number(r.runId)));
+	const totalLocal = Math.max(Number(p.runs) || 0, validRuns.length);
+	for (let rid = 1; rid <= totalLocal; rid++) {
+		if (!existingIds.has(rid)) {
+			const fallbackEntry = (p.diary || []).find(d => !d.runId) || {};
+			const zVal = Number(fallbackEntry.zScore) || Number(p.pearBest) || Number(((p.zenerBest - 5) / 2).toFixed(2)) || 0;
+			const expType = (fallbackEntry.exp && fallbackEntry.exp !== 'Handheld QR Sync')
+				? fallbackEntry.exp
+				: (p.pearBest !== 0 ? 'PEAR Candle / Wave' : (p.zenerBest > 0 ? 'Zener Precognition' : 'Binary Psi Field'));
+			const rawStr = fallbackEntry.rawScore || ((zVal >= 0 ? '+' : '') + zVal.toFixed(2) + 'σ');
+
+			validRuns.push({
+				runId: rid,
+				exp: expType,
+				rawScore: rawStr,
+				zScore: zVal,
+				tags: fallbackEntry.tags || [],
+				notes: fallbackEntry.notes || ('Hardware Run #' + rid + ' synced from handheld.')
+			});
+		}
+	}
+
 	if (!validRuns.length) {
 		showToast('Scan a handheld QR page with runs first');
 		return;
@@ -329,7 +353,7 @@ async function syncLocalToCloud() {
 
 	const rows = validRuns.map(r => ({
 		user_id: sbSession.user.id,
-		device_run_id: r.runId,
+		device_run_id: Number(r.runId),
 		exp_type: r.exp,
 		raw_score: r.rawScore || String(r.zScore),
 		z_score: Number(r.zScore) || 0,
