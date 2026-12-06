@@ -280,7 +280,8 @@ function parsePayloadString(raw) {
 			binBest: parseInt(parts[4], 10) || 0,
 			batchRuns: parseBatchRuns(parts[5]),
 			verified,
-			sig
+			sig,
+			rawPayload: str
 		};
 	}
 	if (parts.length >= 5) {
@@ -305,6 +306,10 @@ function applyParsedSync(data, noteText = '') {
 	appState.activeProfile = name;
 	const p = appState.profiles[name];
 	if (!p.syncedRunIds) p.syncedRunIds = [];
+	if (!p.rawQrStrings) p.rawQrStrings = [];
+	if (data.verified && data.rawPayload && !p.rawQrStrings.includes(data.rawPayload)) {
+		p.rawQrStrings.push(data.rawPayload);
+	}	
 	const prevRuns = p.runs;
 
 	const hasAnyScore = (data.zenerBest > 0 || data.pearBest !== 0 || data.binBest > 0 || (data.batchRuns && data.batchRuns.length > 0));
