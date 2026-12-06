@@ -101,10 +101,14 @@ const AVATAR_PRESETS = {
 		svg: (c) => `<svg viewBox="0 0 100 100" xmlns="http://w3.org"><rect width="100" height="100" fill="#080c18"/><ellipse cx="50" cy="50" rx="40" ry="15" transform="rotate(30 50 50)" fill="none" stroke="${c}" stroke-width="2.8"/><ellipse cx="50" cy="50" rx="40" ry="15" transform="rotate(-30 50 50)" fill="none" stroke="${c}" stroke-width="2.8"/><ellipse cx="50" cy="50" rx="40" ry="15" transform="rotate(90 50 50)" fill="none" stroke="${c}" stroke-width="2.8"/><circle cx="50" cy="50" r="9" fill="${c}"/></svg>`
 	}
 };
+function sanitizeHexColor(hex) {
+	return /^#[0-9a-fA-F]{6}$/.test(String(hex || '').trim()) ? String(hex).trim() : '#e6b828';
+}
+
 function renderAvatarHTML(prof, sizePx = 44) {
 	const p = prof || {};
-	const color = p.avatar_color || 'var(--accent)';
-	if (p.avatar_type === 'upload' && p.avatar_val && p.avatar_val.startsWith('data:image/')) {
+	const color = sanitizeHexColor(p.avatar_color);
+	if (p.avatar_type === 'upload' && typeof p.avatar_val === 'string' && /^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(p.avatar_val) && p.avatar_val.length <= 35000) {
 		return `<div class="avatar-frame" style="width:${sizePx}px;height:${sizePx}px;border-color:${color};"><img src="${p.avatar_val}" alt="Avatar" /></div>`;
 	}
 	const key = (p.avatar_val && AVATAR_PRESETS[p.avatar_val]) ? p.avatar_val : 'void_cat';
