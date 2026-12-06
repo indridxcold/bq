@@ -348,17 +348,28 @@ function applyParsedSync(data, noteText = '') {
 			});
 		});
 		p.diary.sort((a, b) => (b.runId || 0) - (a.runId || 0));
-	} else {
-		p.diary.unshift({
-			id: 'LOG-' + Date.now(),
-			ts: nowIso,
-			syncRef: syncId + ' (Run #' + p.runs + ')',
-			exp: 'Handheld QR Sync',
-			rawScore: 'Zen ' + p.zenerBest + '/25 | PEAR ' + (p.pearBest >= 0 ? '+' : '') + p.pearBest.toFixed(2) + 'σ | Bin ' + p.binBest + '/24',
-			zScore: Number(bestZ.toFixed(2)),
-			tags: data.verified ? ['QR Sync', 'HW Verified'] : ['QR Sync'],
-			notes: noteText.trim() || 'Synced telemetry snapshot from ESP32-S3 console.'
-		});
+	}
+
+	if (addedBatchCount === 0 && incomingRuns > prevRuns) {
+		for (let rid = prevRuns + 1; rid <= incomingRuns; rid++) {
+			if (p.syncedRunIds.includes(rid)) continue;
+			p.syncedRunIds.push(rid);
+			addedBatchCount++;
+			const tags = ['QR Sync'];
+			if (data.verified) tags.push('HW Verified');
+			p.diary.unshift({
+				id: 'RUN-' + rid + '-' + Date.now(),
+				runId: rid,
+				ts: nowIso,
+				syncRef: 'Run #' + rid + ' (' + syncId + ')',
+				exp: 'Handheld QR Sync',
+				rawScore: 'Zen ' + p.zenerBest + '/25 | PEAR ' + (p.pearBest >= 0 ? '+' : '') + p.pearBest.toFixed(2) + 'σ | Bin ' + p.binBest + '/24',
+				zScore: Number(bestZ.toFixed(2)),
+				tags,
+				notes: noteText.trim() || ('Hardware Run #' + rid + ' synced from ESP32-S3.')
+			});
+		}
+		p.diary.sort((a, b) => (b.runId || 0) - (a.runId || 0));
 	}
 
 	saveState();
