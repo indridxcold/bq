@@ -162,7 +162,6 @@ function saveDiaryEntry() {
 	renderAll();
 	showToast('Diary entry linked & saved');
 }
-
 function deleteDiaryEntry(id) {
 	const p = appState.profiles[appState.activeProfile];
 	p.diary = p.diary.filter(item => item.id !== id);
@@ -309,13 +308,12 @@ function renderDiary(p) {
 		list.appendChild(card);
 	});
 }
-
 function renderCorrelations(p) {
 	const el = document.getElementById('correlationInsight');
 	const tagStats = {};
 	p.diary.forEach(entry => {
 		(entry.tags || []).forEach(tag => {
-			if (tag === 'QR Sync') return;
+			if (tag === 'QR Sync' || tag === 'HW Verified') return;
 			if (!tagStats[tag]) tagStats[tag] = { sum: 0, count: 0 };
 			tagStats[tag].sum += entry.zScore;
 			tagStats[tag].count += 1;
