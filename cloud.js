@@ -1091,7 +1091,24 @@ async function renderForumThread(threadId) {
 		pText.textContent = post.body;
 
 		const pFoot = document.createElement('div');
-		pFoot.style.cssText = 'display:flex;justify-content:flex-end;';
+		pFoot.style.cssText = 'display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;';
+		const isAuthor = (sbSession && sbSession.user && sbSession.user.id === post.user_id);
+
+		if (isAuthor) {
+			const eBtn = document.createElement('button');
+			eBtn.className = 'ghost';
+			eBtn.textContent = '✎ Edit';
+			eBtn.onclick = () => openEditForumPostModal(post, topic.id, topic.category);
+			pFoot.appendChild(eBtn);
+
+			const dBtn = document.createElement('button');
+			dBtn.className = 'ghost';
+			dBtn.style.color = 'var(--danger)';
+			dBtn.textContent = idx === 0 ? '✕ Delete Thread' : '✕ Delete';
+			dBtn.onclick = () => deleteForumPost(post.id, idx === 0, topic.id, topic.category);
+			pFoot.appendChild(dBtn);
+		}
+
 		const qBtn = document.createElement('button');
 		qBtn.className = 'ghost';
 		qBtn.textContent = 'Quote Reply';
@@ -1247,4 +1264,63 @@ async function submitThreadReply(parentId, category) {
 
 	showToast('Reply posted!');
 	renderForumThread(parentId);
+}
+function openEditForumPostModal(post, threadId, category) {
+	document.getElementById('syncModalTitle').textContent = post.parent_id ? 'Edit Reply' : 'Edit Topic';
+	const body = document.getElementById('syncModalBody');
+	body.innerHTML = '';
+
+	let titleIn = null;
+	if (!post.parent_id) {
+		titleIn = document.createElement('input');
+		titleIn.id = 'editPostTitle';
+		titleIn.value = post.title || '';
+		titleIn.maxLength = 140;
+		body.appendChild(titleIn);
+	}
+
+	const textIn = document.createElement('textarea');
+	textIn.id = 'editPostBody';
+	textIn.rows = 6;
+	textIn.maxLength = 5000;
+	textIn.value = post.body || '';
+	body.appendChild(textIn);
+
+	const saveBtn = document.createElement('button');
+	saveBtn.className = 'primary';
+	saveBtn.textContent = 'Save Changes';
+	saveBtn.onclick = async () => {
+		const newBody = textIn.value.trim();
+		const newTitle = titleIn ? titleIn.value.trim() : post.title;
+		if (!newBody || !newTitle) { showToast('Title and message cannot be empty'); return; }
+
+		const res = await fetch(SUPABASE_URL + '/rest/v1/forum_posts?id=eq.' + post.id, {
+			method: 'PATCH',
+			headers: sbHeaders(true),
+			body: JSON.stringify({ title: newTitle, body: newBody })
+		});
+		if (!res.ok) { showToast('Update failed (' + res.status + ')'); return; }
+		closeSyncModal();
+		showToast('Post updated!');
+		renderForumThread(threadId);
+	};
+	body.appendChild(saveBtn);
+	document.getElementById('syncModal').classList.add('open');
+}
+
+async function deleteForumPost(postId, isTopic, threadId, category) {
+	const msg = isTopic ? 'Delete this entire topic and all its replies?' : 'Delete this reply?';
+	if (!confirm(msg)) return;
+
+	const res = await fetch(SUPABASE_URL + '/rest/v1/forum_posts?id=eq.' + postId, {
+		method: 'DELETE',
+		headers: sbHeaders(true)
+	});
+	if (!res.ok) { showToast('Delete failed (' + res.status + ')'); return; }
+	showToast(isTopic ? 'Topic deleted' : 'Reply deleted');
+	if (isTopic) {
+		renderForumCategory(category, 1);
+	} else {
+		renderForumThread(threadId);
+	}
 }
