@@ -453,7 +453,7 @@ async function syncLocalToCloud() {
 		z_score: Number(r.zScore) || 0,
 		tags: (r.tags || []).filter(t => t !== 'QR Sync' && t !== 'HW Verified' && t !== 'Cloud Sync'),
 		notes: r.notes || '',
-		hw_verified: (r.tags || []).includes('HW Verified')
+		hw_verified: false
 	}));
 
 	let res = await fetch(SUPABASE_URL + '/rest/v1/quantum_runs?on_conflict=user_id,device_run_id', {
@@ -482,7 +482,21 @@ async function syncLocalToCloud() {
 			continuous_verified: (rows.length >= maxId)
 		})
 	});
-
+	const rawPayloads = [];
+	allProfiles.forEach(prof => {
+		(prof.rawQrStrings || []).forEach(qr => {
+			if (!rawPayloads.includes(qr)) rawPayloads.push(qr);
+		});
+	});
+	for (const qrPayload of rawPayloads) {
+		try {
+			await fetch(SUPABASE_URL + '/functions/v1/verify-qr-batch', {
+				method: 'POST',
+				headers: sbHeaders(true),
+				body: JSON.stringify({ qrPayload })
+			});
+		} catch (e) {}
+	}
 	await loadMyCloudProfile();
 	updateCloudAuthUI();
 	showToast('Uploaded ' + rows.length + ' run(s) to Cloud!');
