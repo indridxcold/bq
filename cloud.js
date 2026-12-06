@@ -75,37 +75,50 @@ function updateCloudAuthUI() {
 
 	if (sbSession && sbSession.user && cloudProfile) {
 		const left = document.createElement('div');
-		left.style.cssText = 'display:flex;align-items:center;gap:10px;';
-		left.innerHTML = renderAvatarHTML(cloudProfile, 36);
+		left.style.cssText = 'display:flex;align-items:center;gap:10px;cursor:pointer;';
+		left.title = 'Click to edit your Avatar & Bio';
+		left.onclick = openEditProfileModal;
+		left.innerHTML = renderAvatarHTML(cloudProfile, 40);
 
-		const badge = document.createElement('span');
-		badge.style.cssText = 'color:var(--ok);font-family:var(--font-mono);font-size:12px;';
+		const infoWrap = document.createElement('div');
+		const badge = document.createElement('div');
+		badge.style.cssText = 'color:var(--ok);font-family:var(--font-mono);font-size:12px;font-weight:700;';
 		badge.textContent = 'ONLINE: ' + cloudProfile.username + ' (' + (cloudProfile.total_runs || 0) + ' Cloud Runs)';
-		left.appendChild(badge);
+		const hint = document.createElement('div');
+		hint.style.cssText = 'color:var(--sub);font-size:11px;';
+		hint.textContent = cloudProfile.bio ? cloudProfile.bio : 'Click avatar or "Edit Avatar & Bio" to customize your profile';
+		infoWrap.appendChild(badge);
+		infoWrap.appendChild(hint);
+		left.appendChild(infoWrap);
 
 		const right = document.createElement('div');
 		right.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;';
 
+		const btnForum = document.createElement('button');
+		btnForum.className = 'primary';
+		btnForum.textContent = '💬 Forum';
+		btnForum.onclick = openForumDirect;
+
+		const btnEdit = document.createElement('button');
+		btnEdit.className = 'secondary';
+		btnEdit.textContent = '✎ Edit Avatar & Bio';
+		btnEdit.onclick = openEditProfileModal;
+
 		const btnUp = document.createElement('button');
-		btnUp.className = 'primary';
-		btnUp.textContent = 'Sync Up';
+		btnUp.className = 'secondary';
+		btnUp.textContent = '↑ Sync Up';
 		btnUp.title = 'Upload Local Runs to Cloud';
 		btnUp.onclick = syncLocalToCloud;
 
 		const btnDown = document.createElement('button');
 		btnDown.className = 'secondary';
-		btnDown.textContent = 'Sync Down';
+		btnDown.textContent = '↓ Sync Down';
 		btnDown.title = 'Pull Cloud Runs to This Device';
 		btnDown.onclick = () => syncCloudToLocal(false);
 
-		const btnEdit = document.createElement('button');
-		btnEdit.className = 'secondary';
-		btnEdit.textContent = 'Edit Bio & Avatar';
-		btnEdit.onclick = openEditProfileModal;
-
 		const btnPub = document.createElement('button');
 		btnPub.className = 'ghost';
-		btnPub.textContent = 'Public Profile';
+		btnPub.textContent = 'My Profile';
 		btnPub.onclick = () => openPublicProfile(cloudProfile.username);
 
 		const btnOut = document.createElement('button');
@@ -113,9 +126,10 @@ function updateCloudAuthUI() {
 		btnOut.textContent = 'Sign Out';
 		btnOut.onclick = cloudSignOut;
 
+		right.appendChild(btnForum);
+		right.appendChild(btnEdit);
 		right.appendChild(btnUp);
 		right.appendChild(btnDown);
-		right.appendChild(btnEdit);
 		right.appendChild(btnPub);
 		right.appendChild(btnOut);
 
@@ -123,16 +137,26 @@ function updateCloudAuthUI() {
 		box.appendChild(right);
 	} else {
 		const label = document.createElement('span');
-		label.style.cssText = 'font-size:12px;color:var(--sub);font-family:var(--font-mono);';
-		label.textContent = 'CLOUD RESEARCH SYNC:';
+		label.style.cssText = 'font-size:12px;color:var(--txt);font-family:var(--font-mono);font-weight:700;';
+		label.textContent = 'BIO-QUANTUM CLOUD & FORUM:';
+
+		const right = document.createElement('div');
+		right.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;';
+
+		const btnForum = document.createElement('button');
+		btnForum.className = 'secondary';
+		btnForum.textContent = '💬 Browse Research Forum';
+		btnForum.onclick = openForumDirect;
 
 		const btnIn = document.createElement('button');
 		btnIn.className = 'primary';
 		btnIn.textContent = 'Sign In / Create Account';
 		btnIn.onclick = openAuthModal;
 
+		right.appendChild(btnForum);
+		right.appendChild(btnIn);
 		box.appendChild(label);
-		box.appendChild(btnIn);
+		box.appendChild(right);
 	}
 }
 function openAuthModal() {
@@ -568,16 +592,20 @@ async function openPublicProfile(username) {
 	const runs = await rRes.json();
 	const runCount = Array.isArray(runs) ? runs.length : 0;
 	const contTag = prof.continuous_verified ? ' <span class="mini-pill">100% CONTINUOUS LOG</span>' : '';
-	const bioHtml = prof.bio ? prof.bio : '<span style="color:var(--sub);font-style:italic;">No researcher bio set yet.</span>';
+	const bioHtml = prof.bio ? escapeHtml(prof.bio) : '<span style="color:var(--sub);font-style:italic;">No researcher bio set yet.</span>';
+	const isMe = (cloudProfile && cloudProfile.username === prof.username);
 
 	box.innerHTML =
-		'<div style="display:flex;align-items:flex-start;gap:14px;background:var(--bg-bot);padding:14px;border-radius:12px;border:1px solid rgba(255,255,255,0.1);margin-bottom:12px;">' +
-			renderAvatarHTML(prof, 72) +
-			'<div style="flex:1;">' +
-				'<div style="font-size:18px;font-weight:800;color:var(--accent);">' + prof.username + contTag + '</div>' +
-				'<div style="font-size:11px;font-family:var(--font-mono);color:var(--accent2);margin:2px 0 6px;">' + getRankTitle(prof.total_runs || 0) + ' • ' + (prof.total_runs || 0) + ' Total Runs • ' + runCount + ' Cloud Runs</div>' +
-				'<div style="font-size:13px;color:var(--txt);line-height:1.45;">' + bioHtml + '</div>' +
+		'<div style="display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:14px;background:var(--bg-bot);padding:14px;border-radius:12px;border:1px solid rgba(255,255,255,0.12);margin-bottom:12px;">' +
+			'<div style="display:flex;align-items:flex-start;gap:14px;flex:1;min-width:220px;">' +
+				renderAvatarHTML(prof, 72) +
+				'<div style="flex:1;">' +
+					'<div style="font-size:18px;font-weight:800;color:var(--accent);">' + escapeHtml(prof.username) + contTag + '</div>' +
+					'<div style="font-size:11px;font-family:var(--font-mono);color:var(--accent2);margin:2px 0 6px;">' + getRankTitle(prof.total_runs || 0) + ' • ' + (prof.total_runs || 0) + ' Total Runs • ' + runCount + ' Cloud Runs</div>' +
+					'<div style="font-size:13px;color:var(--txt);line-height:1.45;">' + bioHtml + '</div>' +
+				'</div>' +
 			'</div>' +
+			(isMe ? '<button class="secondary" onclick="openEditProfileModal()">✎ Edit Avatar &amp; Bio</button>' : '') +
 		'</div>';
 
 	(Array.isArray(runs) ? runs : []).forEach(r => {
@@ -587,6 +615,7 @@ async function openPublicProfile(username) {
 		box.appendChild(entry);
 	});
 }
+
 async function fetchAllForumPosts() {
 	const url = SUPABASE_URL + '/rest/v1/forum_posts?select=*,profiles(username,total_runs,avatar_type,avatar_val,avatar_color,bio)&order=created_at.asc&limit=500';
 	const res = await fetch(url, { headers: sbHeaders(false) });
