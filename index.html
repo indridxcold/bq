@@ -9,7 +9,7 @@
 <title>Bio-Quantum Psi Lab &amp; Community</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://w3.org' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23180800' stroke='%23e6b828' stroke-width='4'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='%23e6b828' font-family='serif'%3E%CE%A8%3C/text%3E%3C/svg%3E" />
 <link rel="manifest" href="manifest.json" />
-<link rel="stylesheet" href="style.css?v=20" />
+<link rel="stylesheet" href="style.css?v=21" />
 <script src="https://cloudflare.com" async defer></script>
 </head>
 <body>
@@ -171,31 +171,67 @@
 
 			<div id="csub-about" style="display:grid;gap:12px;">
 				<div class="stat-box">
-					<div class="stat-label">TRUE HARDWARE QUANTUM ENTROPY</div>
+					<div class="stat-label">ZENPSI QUANTUM ENTROPY HANDHELD</div>
 					<p style="font-size:13px;line-height:1.5;color:var(--txt);margin-top:6px;">
-						Built inside a classic Game Boy Color-inspired shell, the Bio-Quantum Psi Console uses an ESP32-S3 paired with a 12V reverse-biased Zener diode avalanche noise circuit. Raw analog quantum noise is whitened in real time using Von Neumann pair extraction and alternating-bit parity (~50.0% unbiased entropy).
+						Housed inside a custom translucent handheld shell, the <strong>ZenPsi</strong> console pairs an ESP32-S3 with a 12V reverse-biased Zener diode avalanche noise circuit. Raw analog quantum noise is whitened in real time using Von Neumann pair extraction and alternating-bit parity (~50.0% unbiased entropy).
 					</p>
 				</div>
-				<div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(220px, 1fr));gap:10px;">
-					<div class="stat-box" style="text-align:center;">
-						<div class="stat-label">PROTOTYPE PHOTO SLOT 1</div>
-						<img src="" alt="Console Front View" style="width:100%;max-height:180px;object-fit:cover;border-radius:8px;margin-top:6px;display:none;" onload="this.style.display='block'" />
-						<div style="font-size:11px;color:var(--sub);padding:24px 8px;">Upload <code>prototype-front.jpg</code> to GitHub to display here</div>
-					</div>
-					<div class="stat-box" style="text-align:center;">
-						<div class="stat-label">PROTOTYPE PHOTO SLOT 2</div>
-						<img src="" alt="Zener Entropy Circuit" style="width:100%;max-height:180px;object-fit:cover;border-radius:8px;margin-top:6px;display:none;" onload="this.style.display='block'" />
-						<div style="font-size:11px;color:var(--sub);padding:24px 8px;">Upload <code>prototype-board.jpg</code> to GitHub to display here</div>
+				<div class="stat-box">
+					<div class="stat-label">ZENPSI PROTOTYPE EDITIONS (CONCEPT MOCKUPS)</div>
+					<div class="zenpsi-showcase-grid">
+						<div class="zenpsi-unit crimson">
+							<div class="zenpsi-bezel">
+								<div class="zenpsi-bezel-top"><span><i class="zenpsi-led"></i>POWER</span><span>ZENPSI • CRIMSON</span></div>
+								<div class="zenpsi-lcd" style="background:#1a0000;color:#ff3b30;">
+									<div style="border-bottom:1px solid #ff3b30;padding-bottom:3px;font-weight:700;">SELECT SUBJECT PROFILE</div>
+									<div style="text-align:center;font-size:11px;color:#ff884d;">[ CREEPY • VOID CAT ]</div>
+									<div style="font-size:9px;color:#cc2929;">THEME: NIGHT CRIMSON<br/>Q-RNG: LIVE • 50.0%</div>
+								</div>
+							</div>
+							<div class="zenpsi-controls-row">
+								<div class="zenpsi-dpad"></div>
+								<div class="zenpsi-ab"><span class="zenpsi-btn-ab">B</span><span class="zenpsi-btn-ab">A</span></div>
+							</div>
+						</div>
+
+						<div class="zenpsi-unit lagoon">
+							<div class="zenpsi-bezel">
+								<div class="zenpsi-bezel-top"><span><i class="zenpsi-led"></i>POWER</span><span>ZENPSI • LAGOON</span></div>
+								<div class="zenpsi-lcd" style="background:#001e2b;color:#00ffff;">
+									<div style="border-bottom:1px solid #00ffff;padding-bottom:3px;font-weight:700;">1. ZENER PRECOGNITION</div>
+									<div style="text-align:center;font-size:11px;color:#88fc00;">TRIAL 14/25 • HITS: 6</div>
+									<div style="font-size:9px;color:#7ad2b0;">THEME: BIO-LAGOON<br/>Z-SCORE: +1.60σ</div>
+								</div>
+							</div>
+							<div class="zenpsi-controls-row">
+								<div class="zenpsi-dpad"></div>
+								<div class="zenpsi-ab"><span class="zenpsi-btn-ab">B</span><span class="zenpsi-btn-ab">A</span></div>
+							</div>
+						</div>
+
+						<div class="zenpsi-unit atomic">
+							<div class="zenpsi-bezel">
+								<div class="zenpsi-bezel-top"><span><i class="zenpsi-led"></i>POWER</span><span>ZENPSI • ATOMIC</span></div>
+								<div class="zenpsi-lcd" style="background:#160010;color:#ff00d8;">
+									<div style="border-bottom:1px solid #b800ff;padding-bottom:3px;font-weight:700;">2. PEAR DRIFT LAB</div>
+									<div style="text-align:center;font-size:11px;color:#e088ff;">WAVE PEAK: +1.98σ</div>
+									<div style="font-size:9px;color:#a082c8;">THEME: PSY PURPLE<br/>95% GATE LOCKED</div>
+								</div>
+							</div>
+							<div class="zenpsi-controls-row">
+								<div class="zenpsi-dpad"></div>
+								<div class="zenpsi-ab"><span class="zenpsi-btn-ab">B</span><span class="zenpsi-btn-ab">A</span></div>
+							</div>
+						</div>
 					</div>
 				</div>
 				<div class="stat-box">
 					<div class="stat-label">ANTI-CHERRY-PICKING VERIFICATION</div>
 					<p style="font-size:13px;line-height:1.5;color:var(--sub);margin-top:6px;">
-						Every completed run receives a sequential Run ID in flash memory and is signed with a 6-character hardware SipHash MAC before generating a QR code—preventing score tampering or selective deletion.
+						Every completed ZenPsi run receives a sequential Run ID in flash memory and is signed with a 6-character hardware SipHash MAC before generating a QR code—preventing score tampering or selective deletion.
 					</p>
 				</div>
 			</div>
-
 			<div id="csub-global" style="display:none;gap:10px;">
 				<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
 					<select id="filterExp" onchange="loadGlobalLabData()">
@@ -244,7 +280,7 @@
 				<span class="card-title">ESP32-S3 USB Web Serial Link (Desktop Chrome/Edge)</span>
 			</div>
 			<p style="font-size:13px;color:var(--sub);margin-bottom:12px;line-height:1.5;">
-				Connect your ESP32-S3 handheld via USB-C to import <code>CSV_EXPORT</code> lines automatically or press <strong>[P]</strong> on the console to stream a live 2× screen mirror.
+				Connect your ZenPsi handheld via USB-C to import <code>CSV_EXPORT</code> lines automatically or press <strong>[P]</strong> on the console to stream a live 2× screen mirror.
 			</p>
 			<div style="display:flex;flex-wrap:wrap;gap:8px;">
 				<button class="primary" id="btnSerialConnect" onclick="connectWebSerial()">Connect Handheld USB</button>
@@ -303,9 +339,9 @@
 
 <div class="toast" id="toast"></div>
 
-<script src="app-core.js?v=20"></script>
-<script src="app-ui.js?v=20"></script>
-<script src="cloud.js?v=20"></script>
+<script src="app-core.js?v=21"></script>
+<script src="app-ui.js?v=21"></script>
+<script src="cloud.js?v=21"></script>
 <script>
 function showCommunitySub(sub) {
 	['about', 'global', 'leaders', 'forum', 'profile'].forEach(k => {
