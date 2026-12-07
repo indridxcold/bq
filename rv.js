@@ -245,38 +245,26 @@ function renderNewCrvSessionCard(container) {
 	container.appendChild(card);
 	initCrvSketchpad();
 
-	document.getElementById('btnSubmitCrv').onclick = async () => {
-		const s1 = document.getElementById('crvStage1').value.trim();
-		const s2 = document.getElementById('crvStage2').value.trim();
-		const s3 = document.getElementById('crvStage3').value.trim();
-		const s4 = document.getElementById('crvStage4').value.trim();
-		if (!s1 && !s2 && !s3 && !rvCanvasStrokes.length) {
-			showToast('Please record at least one stage impression or sketch before submitting');
-			return;
-		}
-		const canvas = document.getElementById('crvSketchCanvas');
-		const sketchData = (rvCanvasStrokes.length > 0 && canvas) ? canvas.toDataURL('image/png') : '';
+	const submitBtn = document.getElementById('btnSubmitCrv');
+	if (submitBtn) {
+		submitBtn.onclick = async () => {
+			submitBtn.disabled = true;
+			submitBtn.textContent = 'Submitting Blind Session...';
+			try {
+				const s1 = document.getElementById('crvStage1').value.trim();
+				const s2 = document.getElementById('crvStage2').value.trim();
+				const s3 = document.getElementById('crvStage3').value.trim();
+				const s4 = document.getElementById('crvStage4').value.trim();
+				if (!s1 && !s2 && !s3 && !rvCanvasStrokes.length) {
+					showToast('Please record at least one stage impression or sketch first');
+					submitBtn.disabled = false;
+					submitBtn.textContent = 'Lock & Submit Blind CRV Session';
+					return;
+				}
+				const canvas = document.getElementById('crvSketchCanvas');
+				const sketchData = (rvCanvasStrokes.length > 0 && canvas) ? canvas.toDataURL('image/png') : '';
 
-		let res = await fetch(SUPABASE_URL + '/rest/v1/rv_sessions', {
-			method: 'POST',
-			headers: sbHeaders(true),
-			body: JSON.stringify({
-				user_id: sbSession.user.id,
-				coord_code: packet.coordCode,
-				target_index: packet.targetIndex,
-				candidates: packet.candidates,
-				stage1_gestalt: s1,
-				stage2_sensory: s2,
-				stage3_dimensional: s3,
-				stage4_aesthetic: s4,
-				sketch_data: sketchData
-			})
-		});
-		if (res.status === 401 && await refreshSupabaseSession()) {
-			res = await fetch(SUPABASE_URL + '/rest/v1/rv_sessions', {
-				method: 'POST',
-				headers: sbHeaders(true),
-				body: JSON.stringify({
+				const payload = {
 					user_id: sbSession.user.id,
 					coord_code: packet.coordCode,
 					target_index: packet.targetIndex,
@@ -286,16 +274,36 @@ function renderNewCrvSessionCard(container) {
 					stage3_dimensional: s3,
 					stage4_aesthetic: s4,
 					sketch_data: sketchData
-				})
-			});
-		}
-		if (!res.ok) {
-			showToast('CRV session save failed (' + res.status + ')');
-			return;
-		}
-		showToast('CRV session ' + packet.coordCode + ' submitted for blind peer judging!');
-		renderRemoteViewingLab();
-	};
+				};
+
+				let res = await fetch(SUPABASE_URL + '/rest/v1/rv_sessions', {
+					method: 'POST',
+					headers: sbHeaders(true),
+					body: JSON.stringify(payload)
+				});
+				if (res.status === 401 && await refreshSupabaseSession()) {
+					res = await fetch(SUPABASE_URL + '/rest/v1/rv_sessions', {
+						method: 'POST',
+						headers: sbHeaders(true),
+						body: JSON.stringify(payload)
+					});
+				}
+				if (!res.ok) {
+					const errTxt = await res.text();
+					showToast('Save failed (' + res.status + '): ' + errTxt.slice(0, 60));
+					submitBtn.disabled = false;
+					submitBtn.textContent = 'Lock & Submit Blind CRV Session';
+					return;
+				}
+				showToast('CRV session ' + packet.coordCode + ' locked & submitted!');
+				renderRemoteViewingLab();
+			} catch (err) {
+				showToast('Error: ' + (err && err.message ? err.message : err));
+				submitBtn.disabled = false;
+				submitBtn.textContent = 'Lock & Submit Blind CRV Session';
+			}
+		};
+	}
 }
 
 function initCrvSketchpad() {
@@ -319,9 +327,13 @@ function initCrvSketchpad() {
 		e.preventDefault();
 		rvIsDrawing = true;
 		const p = getPos(e);
+		ctx.fillStyle = '#4cc9f0';
 		ctx.strokeStyle = '#4cc9f0';
 		ctx.lineWidth = 2.5;
 		ctx.lineCap = 'round';
+		ctx.beginPath();
+		ctx.arc(p.x, p.y, 1.5, 0, Math.PI * 2);
+		ctx.fill();
 		ctx.beginPath();
 		ctx.moveTo(p.x, p.y);
 		rvCanvasStrokes.push(p);
