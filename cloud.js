@@ -1444,3 +1444,80 @@ async function togglePinThread(threadId, shouldPin) {
 	showToast(shouldPin ? 'Thread pinned to top of board!' : 'Thread unpinned');
 	renderForumThread(threadId);
 }
+async function submitKitWaitlist() {
+	const tier = document.getElementById('waitlistTier').value;
+	const color = document.getElementById('waitlistColor').value;
+	const email = document.getElementById('waitlistEmail').value.trim();
+	const notes = document.getElementById('waitlistNotes').value.trim();
+
+	if (!email || !email.includes('@')) {
+		showToast('Please enter a valid email address');
+		return;
+	}
+	const res = await fetch(SUPABASE_URL + '/rest/v1/kit_waitlist', {
+		method: 'POST',
+		headers: sbHeaders(false),
+		body: JSON.stringify({ email, kit_tier: tier, shell_color: color, notes })
+	});
+	if (!res.ok) {
+		showToast('Waitlist signup failed (' + res.status + ')');
+		return;
+	}
+	document.getElementById('waitlistEmail').value = '';
+	document.getElementById('waitlistNotes').value = '';
+	showToast('You are on the ZenPsi Batch #1 Waitlist!');
+	loadAdminWaitlist();
+}
+
+async function loadAdminWaitlist() {
+	const box = document.getElementById('adminWaitlistPanel');
+	if (!box) return;
+	if (!isStaffModerator() || !cloudProfile || cloudProfile.role !== 'admin') {
+		box.innerHTML = '';
+		return;
+	}
+	const res = await fetch(SUPABASE_URL + '/rest/v1/kit_waitlist?select=*&order=created_at.desc&limit=100', {
+		headers: sbHeaders(true)
+	});
+	if (!res.ok) return;
+	const rows = await res.json();
+	if (!Array.isArray(rows)) return;
+
+	box.innerHTML = '<div class="stat-label" style="margin-bottom:6px;color:var(--accent);">ADMIN VIEW • BATCH #1 SIGNUPS (' + rows.length + ')</div>';
+	rows.forEach(r => {
+		const dt = new Date(r.created_at).toLocaleDateString([], { month: 'short', day: 'numeric' });
+		const row = document.createElement('div');
+		row.className = 'diary-entry';
+		row.style.marginBottom = '6px';
+		row.textContent = dt + ' • ' + r.email + ' — ' + r.kit_tier + ' (' + r.shell_color + ')' + (r.notes ? ' [' + r.notes + ']' : '');
+		box.appendChild(row);
+	});
+}
+
+function getZenPsiInviteText() {
+	return 'Join me on ZenPsi & Bio-Quantum Lab — a stigma-free, hardware-verified community exploring precognition, ESP, and remote viewing with true quantum entropy:\nhttps://github.io';
+}
+
+async function shareZenPsiLab() {
+	const shareData = {
+		title: 'ZenPsi & Bio-Quantum Lab',
+		text: 'Explore precognition, ESP, and remote viewing in an open, hardware-verified parapsychology research community:',
+		url: 'https://github.io'
+	};
+	if (navigator.share) {
+		try {
+			await navigator.share(shareData);
+			return;
+		} catch (e) {}
+	}
+	copyZenPsiInvite();
+}
+
+async function copyZenPsiInvite() {
+	try {
+		await navigator.clipboard.writeText(getZenPsiInviteText());
+		showToast('Invite link & preview message copied!');
+	} catch (e) {
+		prompt('Copy this invite link to share ZenPsi:', getZenPsiInviteText());
+	}
+}
