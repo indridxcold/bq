@@ -394,6 +394,12 @@ function renderTrophies(p) {
 	const cabinet = document.getElementById('trophyCabinet');
 	cabinet.innerHTML = '';
 
+	const BADGE_COLORS = [
+		'#4cc9f0', '#48bfe3', '#ff9f1c', '#ff595e', '#f72585', '#ffca3a',
+		'#06d6a0', '#118ab2', '#ef476f', '#ffd166', '#9b5de5', '#00f5d4',
+		'#f15bb5', '#fee440', '#00bbf9', '#8ac926', '#ff7b00', '#e0aaff'
+	];
+
 	for (let s = 0; s < 6; s++) {
 		const shelf = document.createElement('div');
 		shelf.className = 'trophy-shelf';
@@ -401,21 +407,34 @@ function renderTrophies(p) {
 			const idx = s * 3 + c;
 			const b = BADGES[idx];
 			const isOpen = unlocked.has(idx);
+			const hue = BADGE_COLORS[idx % BADGE_COLORS.length];
 
 			const ped = document.createElement('div');
 			ped.className = 'trophy-pedestal ' + (isOpen ? 'unlocked' : 'locked');
+			if (isOpen) {
+				ped.style.borderColor = hue;
+				ped.style.background = `radial-gradient(circle at 50% 25%, ${hue}2e 0%, var(--card) 75%)`;
+				ped.style.boxShadow = `0 0 18px ${hue}33, inset 0 1px 0 rgba(255,255,255,0.15)`;
+			}
 
 			const orb = document.createElement('div');
 			orb.className = 'medal-orb';
+			if (isOpen) {
+				orb.style.borderColor = hue;
+				orb.style.background = `radial-gradient(circle at 35% 30%, ${hue}55, #14101c 85%)`;
+				orb.style.boxShadow = `0 0 14px ${hue}66`;
+			}
 			const iconSpan = document.createElement('span');
-			iconSpan.style.cssText = 'font-size:24px;color:' + (isOpen ? '#241402' : '#ffffff') + ';';
+			iconSpan.style.cssText = 'font-size:24px;' + (isOpen ? 'filter:drop-shadow(0 0 6px ' + hue + ');' : 'color:#666675;opacity:0.45;');
 			iconSpan.textContent = b.icon;
 			orb.appendChild(iconSpan);
 
 			const plaque = document.createElement('div');
 			plaque.className = 'brass-plaque';
+			if (isOpen) plaque.style.borderColor = hue;
 			const titleDiv = document.createElement('div');
 			titleDiv.className = 'plaque-title';
+			if (isOpen) titleDiv.style.color = hue;
 			titleDiv.textContent = b.title;
 			const descDiv = document.createElement('div');
 			descDiv.className = 'plaque-desc';
