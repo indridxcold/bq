@@ -82,7 +82,10 @@ async function renderRemoteViewingLab() {
 	// Peer sessions available for this researcher to judge blindly
 	const peerQueue = sessions.filter(s => s.user_id !== myId && !judgedSessionIds.has(s.id));
 	// Sort so sessions with fewest judgments get judged first
-	peerQueue.sort((a, b) => (a.judgments_count || 0) - (b.judgments_count || 0));
+	peerQueue.sort((a, b) => {
+		const diff = (a.judgments_count || 0) - (b.judgments_count || 0);
+		return diff !== 0 ? diff : new Date(a.created_at) - new Date(b.created_at);
+	});
 
 	const mustJudgeFirst = (mySessions.length >= 1 && myJudgments.length < mySessions.length && peerQueue.length > 0);
 
@@ -106,8 +109,17 @@ async function renderRemoteViewingLab() {
 	}
 
 	// New CRV Viewing Session Form (Unlocked if 1st session, or 1-for-1 quota met, or no peer queue waiting)
-	if (!mustJudgeFirst) {
+	const unjudgedMine = mySessions.filter(s => (s.judgments_count || 0) === 0).length;
+	if (!mustJudgeFirst && unjudgedMine < 7) {
 		renderNewCrvSessionCard(box);
+	} else if (!mustJudgeFirst && unjudgedMine >= 7) {
+		const capCard = document.createElement('div');
+		capCard.className = 'stat-box';
+		capCard.style.borderColor = 'var(--accent)';
+		capCard.innerHTML =
+			'<div class="stat-label">PENDING QUEUE LIMIT REACHED (7 / 7)</div>' +
+			'<p style="font-size:12.5px;color:var(--txt);margin-top:4px;line-height:1.5;">You currently have <strong>7 CRV sessions</strong> awaiting blind peer judgment. Pending trials are reviewed in order from <strong>oldest to newest</strong>—once a peer researcher evaluates your oldest session (or a new peer trial arrives for you to judge), your next session will unlock automatically.</p>';
+		box.appendChild(capCard);
 	}
 
 	// My Past CRV Sessions & Target Reveals
