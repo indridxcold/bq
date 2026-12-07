@@ -1,0 +1,387 @@
+/* ZenPsi Lab — Project Stargate Coordinate Remote Viewing (CRV) & 1-for-1 Blind Peer Judging */
+
+const STARGATE_TARGETS = [
+	{ name: 'Mount Etna Volcanic Caldera', coords: '37.7510° N, 14.9934° E', category: 'Volcanic / Fire', cues: 'Jagged dark basalt, rising sulfurous steam, intense heat, steep conical ridge' },
+	{ name: 'Golden Gate Suspension Bridge', coords: '37.8199° N, 122.4783° W', category: 'Metallic Structure / Water', cues: 'Tall vertical steel towers, sweeping cables, cold ocean fog, rushing tidal channel' },
+	{ name: 'Salar de Uyuni Salt Flats', coords: '20.1338° S, 67.4891° W', category: 'Flat Salt Basin / Mirror', cues: 'Blinding white geometric crust, vast silent horizon, mirror reflection, crisp dry air' },
+	{ name: 'Perito Moreno Glacier Wall', coords: '50.4957° S, 73.1376° W', category: 'Glacial Ice / Water', cues: 'Towering blue-white ice cliff, cracking thunderous echoes, freezing meltwater lake' },
+	{ name: 'Great Pyramid of Giza', coords: '29.9792° N, 31.1342° E', category: 'Ancient Stone Monument', cues: 'Massive stepped limestone triangle, arid sand plateau, dry desert wind, heavy stone' },
+	{ name: 'Iguazu Waterfall Cataracts', coords: '25.6953° S, 54.4367° W', category: 'Waterfall / Rainforest', cues: 'Roaring multi-tiered cascades, dense rising mist, lush green jungle canopy, rainbows' },
+	{ name: 'Atacama Desert Radio Array (ALMA)', coords: '23.0234° S, 67.7538° W', category: 'Scientific Dishes / High Plateau', cues: 'Cluster of white parabolic dishes, thin high-altitude sky, red rocky desert floor' },
+	{ name: 'Blue Hole Coral Atoll (Belize)', coords: '17.3160° N, 87.5351° W', category: 'Circular Ocean Sinkhole', cues: 'Deep indigo circular void surrounded by turquoise reef ring, warm tropical salt water' },
+	{ name: 'Monument Valley Sandstone Buttes', coords: '36.9980° N, 110.0985° W', category: 'Red Rock Mesas / Desert', cues: 'Flat-topped red sandstone spires, rust-orange dust, wide open arid valley' },
+	{ name: 'Hoover Dam Concrete Arch', coords: '36.0161° N, 114.7377° W', category: 'Hydroelectric Dam / Canyon', cues: 'Curved massive concrete wall wedged in dark canyon rock, deep reservoir on one side' },
+	{ name: 'Angkor Wat Temple Complex', coords: '13.4125° N, 103.8670° E', category: 'Carved Stone Towers / Moat', cues: 'Lotus-bud stone spires, wide rectangular water moat, humid tropical stone courtyards' },
+	{ name: 'Mount Fuji Snow Cone', coords: '35.3606° N, 138.7274° E', category: 'Symmetrical Mountain Peak', cues: 'Solitary snow-capped cone above cloud layer, crisp cold air, dark volcanic slopes' },
+	{ name: 'Venice Grand Canal Waterway', coords: '45.4371° N, 12.3326° E', category: 'Urban Canal / Bridges', cues: 'Winding S-shaped water street, arched stone bridges, moored wooden boats, echoing water' },
+	{ name: 'Arecibo / FAST Spherical Dish', coords: '25.6529° N, 106.8566° E', category: 'Giant Bowl Reflector / Karst', cues: 'Enormous metallic bowl nestled inside green limestone sinkhole hills, suspended cables' },
+	{ name: 'Namib Sand Dunes (Sossusvlei)', coords: '24.7275° S, 15.3424° E', category: 'Sweeping Sand Ridges', cues: 'Sharp S-curved orange sand ridges, stark shadow line, bleached clay pan, total silence' },
+	{ name: 'Niagara Horseshoe Falls', coords: '43.0799° N, 79.0747° W', category: 'Curved River Cataract', cues: 'Wide horseshoe wall of churning green-white water, heavy mist plume, constant rumble' },
+	{ name: 'Stonehenge Megalith Ring', coords: '51.1789° N, 1.8262° W', category: 'Standing Stone Circle', cues: 'Vertical weathered stones with horizontal lintels on open green grass plain, brisk wind' },
+	{ name: 'Burj Khalifa Spire (Dubai)', coords: '25.1972° N, 55.2744° E', category: 'Ultra-Tall Glass Needle', cues: 'Needle-sharp metallic spire piercing sky, shimmering glass reflections, desert heat' },
+	{ name: 'Crater Lake Caldera Island', coords: '42.9446° N, 122.1090° W', category: 'Deep Alpine Lake / Island', cues: 'Deep sapphire circular lake inside steep rim, pine-covered cinder cone island in center' },
+	{ name: 'Geysers of Strokkur (Iceland)', coords: '64.3104° N, 20.3024° W', category: 'Geothermal Eruption / Steam', cues: 'Boiling turquoise pool erupting vertical column of hot water and steam, mineral crust' },
+	{ name: 'Colosseum Oval Amphitheater', coords: '41.8902° N, 12.4922° E', category: 'Tiered Stone Oval Arena', cues: 'Curved multi-tiered travertine arches, sunken maze floor, warm ancient stonework' },
+	{ name: 'Mount Rushmore Granite Relief', coords: '43.8791° N, 103.4591° W', category: 'Carved Cliff Face / Pine', cues: 'Light grey granite cliff face with sculpted geometric contours, surrounding dark pine forest' },
+	{ name: 'Three Gorges Dam & Locks', coords: '30.8231° N, 111.0033° E', category: 'Long River Barrier / Locks', cues: 'Long straight concrete barrier spanning wide muddy river, stepped ship locks, misty hills' },
+	{ name: 'Eiffel Tower Lattice Spire', coords: '48.8584° N, 2.2945° E', category: 'Wrought-Iron Lattice Tower', cues: 'Four curved iron lattice legs tapering into tall open-air spire, urban river park' }
+];
+
+let rvCanvasStrokes = [];
+let rvIsDrawing = false;
+
+function qRandInt(max) {
+	const arr = new Uint32Array(1);
+	crypto.getRandomValues(arr);
+	return arr[0] % max;
+}
+
+function generateCrvTrialPacket() {
+	const indices = [];
+	while (indices.length < 4) {
+		const r = qRandInt(STARGATE_TARGETS.length);
+		if (!indices.includes(r)) indices.push(r);
+	}
+	const targetIndex = qRandInt(4);
+	const codeA = String(1000 + qRandInt(9000));
+	const codeB = String(1000 + qRandInt(9000));
+	return {
+		coordCode: 'TRG-' + codeA + '-' + codeB,
+		targetIndex,
+		candidates: indices.map(i => STARGATE_TARGETS[i])
+	};
+}
+
+async function renderRemoteViewingLab() {
+	const box = document.getElementById('rvLabContainer');
+	if (!box) return;
+	box.innerHTML = '<div style="font-size:12px;color:var(--sub);">Loading Project Stargate CRV Telemetry...</div>';
+
+	if (!sbSession || !sbSession.user) {
+		box.innerHTML =
+			'<div class="stat-box" style="border-color:var(--accent);">' +
+				'<div class="stat-label">PROJECT STARGATE • COORDINATE REMOTE VIEWING (CRV)</div>' +
+				'<p style="font-size:13px;color:var(--txt);line-height:1.5;margin:8px 0;">Sign in to generate quantum-seeded blind location coordinates, sketch your sensory impressions, and participate in 1-for-1 double-blind peer judging.</p>' +
+				'<button class="primary" onclick="openAuthModal()">Sign In / Create Researcher Account</button>' +
+			'</div>';
+		return;
+	}
+
+	const [sRes, jRes] = await Promise.all([
+		fetch(SUPABASE_URL + '/rest/v1/rv_sessions?select=*&order=created_at.desc&limit=100', { headers: sbHeaders(true) }),
+		fetch(SUPABASE_URL + '/rest/v1/rv_judgments?select=*&order=created_at.desc&limit=300', { headers: sbHeaders(true) })
+	]);
+	const sessions = sRes.ok ? await sRes.json() : [];
+	const judgments = jRes.ok ? await jRes.json() : [];
+
+	const myId = sbSession.user.id;
+	const mySessions = sessions.filter(s => s.user_id === myId);
+	const myJudgments = judgments.filter(j => j.judge_id === myId);
+	const judgedSessionIds = new Set(myJudgments.map(j => j.session_id));
+
+	// Peer sessions available for this researcher to judge blindly
+	const peerQueue = sessions.filter(s => s.user_id !== myId && !judgedSessionIds.has(s.id));
+	// Sort so sessions with fewest judgments get judged first
+	peerQueue.sort((a, b) => (a.judgments_count || 0) - (b.judgments_count || 0));
+
+	const mustJudgeFirst = (mySessions.length >= 1 && myJudgments.length < mySessions.length && peerQueue.length > 0);
+
+	box.innerHTML = '';
+
+	// Top Protocol Status Banner
+	const headerCard = document.createElement('div');
+	headerCard.className = 'stat-box';
+	headerCard.style.borderColor = 'var(--accent2)';
+	headerCard.innerHTML =
+		'<div class="stat-label">PROJECT STARGATE • COORDINATE REMOTE VIEWING (CRV)</div>' +
+		'<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-top:6px;">' +
+			'<div style="font-size:12.5px;color:var(--txt);">Your CRV Sessions: <strong>' + mySessions.length + '</strong> • Blind Peer Judgments Completed: <strong>' + myJudgments.length + '</strong></div>' +
+			'<span class="mini-pill">1-FOR-1 DOUBLE-BLIND PROTOCOL</span>' +
+		'</div>';
+	box.appendChild(headerCard);
+
+	// 1-for-1 Blind Peer Judging Module (Always shown if peer sessions exist, and required before 2nd+ session)
+	if (peerQueue.length > 0) {
+		renderBlindJudgeCard(box, peerQueue[0], mustJudgeFirst, peerQueue.length);
+	}
+
+	// New CRV Viewing Session Form (Unlocked if 1st session, or 1-for-1 quota met, or no peer queue waiting)
+	if (!mustJudgeFirst) {
+		renderNewCrvSessionCard(box);
+	}
+
+	// My Past CRV Sessions & Target Reveals
+	renderMyCrvHistory(box, mySessions, judgments);
+}
+function renderBlindJudgeCard(container, session, isBlocking, queueTotal) {
+	const card = document.createElement('div');
+	card.className = 'stat-box';
+	card.style.border = isBlocking ? '2px solid var(--accent)' : '1px solid rgba(255,255,255,0.16)';
+
+	const notice = isBlocking
+		? '<div style="font-size:12px;color:var(--accent);font-weight:700;margin:4px 0 8px;">🔒 1-FOR-1 PROTOCOL GATE: Judge 1 peer trial below to unlock your next CRV session (' + queueTotal + ' peer trial(s) in queue).</div>'
+		: '<div style="font-size:12px;color:var(--sub);margin:4px 0 8px;">Optional Peer Judging (' + queueTotal + ' peer trial(s) awaiting blind evaluation):</div>';
+
+	const sketchHtml = session.sketch_data
+		? '<div style="margin-top:8px;"><div style="font-size:10px;font-family:var(--font-mono);color:var(--sub);margin-bottom:4px;">STAGE III SKETCH:</div><img src="' + session.sketch_data + '" alt="Peer CRV Sketch" style="max-width:100%;border-radius:8px;border:1px solid rgba(255,255,255,0.18);background:#0c0c10;" /></div>'
+		: '';
+
+	const cands = Array.isArray(session.candidates) ? session.candidates : [];
+	let optionsHtml = '';
+	cands.forEach((c, idx) => {
+		optionsHtml +=
+			'<label style="display:flex;align-items:flex-start;gap:8px;background:var(--bg-bot);padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.1);cursor:pointer;">' +
+				'<input type="radio" name="rvJudgeChoice" value="' + idx + '" style="width:auto;margin-top:3px;" />' +
+				'<div>' +
+					'<div style="font-weight:800;font-size:13px;color:var(--txt);">Candidate ' + String.fromCharCode(65 + idx) + ': ' + escapeHtml(c.name) + ' <span style="font-size:11px;color:var(--accent2);">(' + escapeHtml(c.category) + ')</span></div>' +
+					'<div style="font-size:11.5px;color:var(--sub);margin-top:2px;">Key Features: ' + escapeHtml(c.cues) + '</div>' +
+				'</div>' +
+			'</label>';
+	});
+
+	card.innerHTML =
+		'<div class="stat-label">DOUBLE-BLIND PEER JUDGING • COORDINATE ' + escapeHtml(session.coord_code) + '</div>' +
+		notice +
+		'<div style="background:var(--bg-bot);padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.08);display:grid;gap:6px;font-size:12.5px;">' +
+			'<div><strong style="color:var(--accent2);">Stage I (Gestalt):</strong> ' + escapeHtml(session.stage1_gestalt || '—') + '</div>' +
+			'<div><strong style="color:var(--accent2);">Stage II (Sensory):</strong> ' + escapeHtml(session.stage2_sensory || '—') + '</div>' +
+			'<div><strong style="color:var(--accent2);">Stage III (Dimensional):</strong> ' + escapeHtml(session.stage3_dimensional || '—') + '</div>' +
+			'<div><strong style="color:var(--accent2);">Stage IV (Aesthetic):</strong> ' + escapeHtml(session.stage4_aesthetic || '—') + '</div>' +
+			sketchHtml +
+		'</div>' +
+		'<div style="margin-top:10px;display:grid;gap:8px;">' +
+			'<div style="font-size:11px;font-family:var(--font-mono);color:var(--accent);">1. SELECT WHICH CANDIDATE TARGET BEST MATCHES THE VIEWER\'S IMPRESSIONS:</div>' +
+			optionsHtml +
+			'<div style="font-size:11px;font-family:var(--font-mono);color:var(--accent);margin-top:4px;">2. RATE OVERALL CORRESPONDENCE (SRI 0–7 QUALITATIVE SCALE):</div>' +
+			'<select id="rvJudgeSriScore">' +
+				'<option value="0">0 — Essentially no correspondence</option>' +
+				'<option value="1">1 — Very weak / isolated elemental overlap</option>' +
+				'<option value="2">2 — Weak correspondence with minor sensory match</option>' +
+				'<option value="3">3 — Mixture of correct and incorrect elements</option>' +
+				'<option value="4">4 — Good correspondence with several matchable elements</option>' +
+				'<option value="5">5 — Strong correspondence with clear structural &amp; sensory match</option>' +
+				'<option value="6">6 — Very strong correspondence (nearly complete match)</option>' +
+				'<option value="7">7 — Virtually complete / unmistakable direct hit</option>' +
+			'</select>' +
+			'<input type="text" id="rvJudgeNotes" maxlength="400" placeholder="Optional blind judging notes for the viewer..." />' +
+			'<button class="primary" onclick="submitBlindJudgment(\'' + session.id + '\')">Submit Blind Judgment &amp; Unlock</button>' +
+		'</div>';
+
+	container.appendChild(card);
+}
+
+async function submitBlindJudgment(sessionId) {
+	const picked = document.querySelector('input[name="rvJudgeChoice"]:checked');
+	if (!picked) {
+		showToast('Please select one of the 4 candidate targets first');
+		return;
+	}
+	const chosenIndex = parseInt(picked.value, 10);
+	const sriScore = parseInt(document.getElementById('rvJudgeSriScore').value, 10);
+	const judgeNotes = document.getElementById('rvJudgeNotes').value.trim();
+
+	let res = await fetch(SUPABASE_URL + '/rest/v1/rv_judgments', {
+		method: 'POST',
+		headers: sbHeaders(true),
+		body: JSON.stringify({
+			session_id: sessionId,
+			judge_id: sbSession.user.id,
+			chosen_index: chosenIndex,
+			sri_score: sriScore,
+			judge_notes: judgeNotes
+		})
+	});
+	if (res.status === 401 && await refreshSupabaseSession()) {
+		res = await fetch(SUPABASE_URL + '/rest/v1/rv_judgments', {
+			method: 'POST',
+			headers: sbHeaders(true),
+			body: JSON.stringify({
+				session_id: sessionId,
+				judge_id: sbSession.user.id,
+				chosen_index: chosenIndex,
+				sri_score: sriScore,
+				judge_notes: judgeNotes
+			})
+		});
+	}
+	if (!res.ok) {
+		showToast('Judgment submission failed (' + res.status + ')');
+		return;
+	}
+	showToast('Blind judgment recorded! CRV session unlocked.');
+	renderRemoteViewingLab();
+}
+
+function renderNewCrvSessionCard(container) {
+	const packet = generateCrvTrialPacket();
+	const card = document.createElement('div');
+	card.className = 'stat-box';
+	card.style.borderColor = 'var(--accent)';
+
+	card.innerHTML =
+		'<div class="stat-label">NEW BLIND TARGET SESSION • STARGATE CRV PROTOCOL</div>' +
+		'<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin:8px 0;">' +
+			'<div style="font-size:18px;font-weight:900;font-family:var(--font-mono);color:var(--accent);letter-spacing:1.5px;">' + packet.coordCode + '</div>' +
+			'<span style="font-size:11px;color:var(--sub);font-family:var(--font-mono);">QUANTUM SEED LOCKED (BLIND)</span>' +
+		'</div>' +
+		'<p style="font-size:12px;color:var(--sub);line-height:1.45;margin-bottom:10px;">' +
+			'Clear your mind, focus on coordinate <strong>' + packet.coordCode + '</strong>, and record your raw sensory impressions below without guessing names. After submitting, a peer researcher will judge your session blindly before the true target coordinate is revealed.' +
+		'</p>' +
+		'<div style="display:grid;gap:8px;">' +
+			'<input type="text" id="crvStage1" maxlength="280" placeholder="Stage I (Gestalt / First Flash): e.g. Land, water, tall structure, motion, open void..." />' +
+			'<textarea id="crvStage2" rows="2" maxlength="900" placeholder="Stage II (Sensory): Colors, temperatures, textures, sounds, smells..."></textarea>' +
+			'<textarea id="crvStage3" rows="2" maxlength="900" placeholder="Stage III (Dimensional): Shapes, angles, scale, vertical vs. flat, enclosed vs. open..."></textarea>' +
+			'<div>' +
+				'<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">' +
+					'<span style="font-size:11px;font-family:var(--font-mono);color:var(--sub);">STAGE III SKETCHPAD (DRAW SHAPES / CONTOURS):</span>' +
+					'<button type="button" class="ghost" style="padding:3px 8px;font-size:11px;" onclick="clearCrvSketchpad()">Clear Sketch</button>' +
+				'</div>' +
+				'<canvas id="crvSketchCanvas" width="480" height="190" style="width:100%;height:160px;background:#0c0c10;border:1px solid rgba(255,255,255,0.2);border-radius:8px;touch-action:none;cursor:crosshair;display:block;"></canvas>' +
+			'</div>' +
+			'<input type="text" id="crvStage4" maxlength="550" placeholder="Stage IV (Aesthetic / Emotional Impact): Calm, vast, ancient, energetic, cold..." />' +
+			'<button class="primary" id="btnSubmitCrv">Lock &amp; Submit Blind CRV Session</button>' +
+		'</div>';
+
+	container.appendChild(card);
+	initCrvSketchpad();
+
+	document.getElementById('btnSubmitCrv').onclick = async () => {
+		const s1 = document.getElementById('crvStage1').value.trim();
+		const s2 = document.getElementById('crvStage2').value.trim();
+		const s3 = document.getElementById('crvStage3').value.trim();
+		const s4 = document.getElementById('crvStage4').value.trim();
+		if (!s1 && !s2 && !s3 && !rvCanvasStrokes.length) {
+			showToast('Please record at least one stage impression or sketch before submitting');
+			return;
+		}
+		const canvas = document.getElementById('crvSketchCanvas');
+		const sketchData = (rvCanvasStrokes.length > 0 && canvas) ? canvas.toDataURL('image/png') : '';
+
+		let res = await fetch(SUPABASE_URL + '/rest/v1/rv_sessions', {
+			method: 'POST',
+			headers: sbHeaders(true),
+			body: JSON.stringify({
+				user_id: sbSession.user.id,
+				coord_code: packet.coordCode,
+				target_index: packet.targetIndex,
+				candidates: packet.candidates,
+				stage1_gestalt: s1,
+				stage2_sensory: s2,
+				stage3_dimensional: s3,
+				stage4_aesthetic: s4,
+				sketch_data: sketchData
+			})
+		});
+		if (res.status === 401 && await refreshSupabaseSession()) {
+			res = await fetch(SUPABASE_URL + '/rest/v1/rv_sessions', {
+				method: 'POST',
+				headers: sbHeaders(true),
+				body: JSON.stringify({
+					user_id: sbSession.user.id,
+					coord_code: packet.coordCode,
+					target_index: packet.targetIndex,
+					candidates: packet.candidates,
+					stage1_gestalt: s1,
+					stage2_sensory: s2,
+					stage3_dimensional: s3,
+					stage4_aesthetic: s4,
+					sketch_data: sketchData
+				})
+			});
+		}
+		if (!res.ok) {
+			showToast('CRV session save failed (' + res.status + ')');
+			return;
+		}
+		showToast('CRV session ' + packet.coordCode + ' submitted for blind peer judging!');
+		renderRemoteViewingLab();
+	};
+}
+
+function initCrvSketchpad() {
+	const canvas = document.getElementById('crvSketchCanvas');
+	if (!canvas) return;
+	const ctx = canvas.getContext('2d');
+	rvCanvasStrokes = [];
+	rvIsDrawing = false;
+
+	const getPos = (e) => {
+		const rect = canvas.getBoundingClientRect();
+		const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+		const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+		return {
+			x: (clientX - rect.left) * (canvas.width / rect.width),
+			y: (clientY - rect.top) * (canvas.height / rect.height)
+		};
+	};
+
+	const start = (e) => {
+		e.preventDefault();
+		rvIsDrawing = true;
+		const p = getPos(e);
+		ctx.strokeStyle = '#4cc9f0';
+		ctx.lineWidth = 2.5;
+		ctx.lineCap = 'round';
+		ctx.beginPath();
+		ctx.moveTo(p.x, p.y);
+		rvCanvasStrokes.push(p);
+	};
+	const move = (e) => {
+		if (!rvIsDrawing) return;
+		e.preventDefault();
+		const p = getPos(e);
+		ctx.lineTo(p.x, p.y);
+		ctx.stroke();
+		rvCanvasStrokes.push(p);
+	};
+	const end = () => { rvIsDrawing = false; };
+
+	canvas.addEventListener('mousedown', start);
+	canvas.addEventListener('mousemove', move);
+	window.addEventListener('mouseup', end);
+	canvas.addEventListener('touchstart', start, { passive: false });
+	canvas.addEventListener('touchmove', move, { passive: false });
+	canvas.addEventListener('touchend', end);
+}
+
+function clearCrvSketchpad() {
+	const canvas = document.getElementById('crvSketchCanvas');
+	if (!canvas) return;
+	canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+	rvCanvasStrokes = [];
+}
+
+function renderMyCrvHistory(container, mySessions, allJudgments) {
+	if (!mySessions.length) return;
+	const box = document.createElement('div');
+	box.className = 'stat-box';
+	box.innerHTML = '<div class="stat-label" style="margin-bottom:8px;">MY CRV SESSION LOG &amp; TARGET REVEALS (' + mySessions.length + ')</div>';
+
+	mySessions.forEach(s => {
+		const dt = new Date(s.created_at).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' });
+		const jCount = s.judgments_count || 0;
+		const cands = Array.isArray(s.candidates) ? s.candidates : [];
+		const trueTarget = cands[s.target_index] || { name: 'Unknown', coords: '', category: '', cues: '' };
+
+		const row = document.createElement('div');
+		row.className = 'diary-entry';
+		row.style.marginBottom = '8px';
+
+		if (jCount === 0) {
+			row.innerHTML =
+				'<div class="diary-meta"><span><strong>' + escapeHtml(s.coord_code) + '</strong> • ' + dt + '</span><span style="color:var(--accent);">⏳ AWAITING BLIND PEER JUDGE</span></div>' +
+				'<div style="font-size:12px;color:var(--sub);">Target location remains sealed until at least 1 peer researcher completes blind judging.</div>';
+		} else {
+			const sJudgments = allJudgments.filter(j => j.session_id === s.id);
+			const notesList = sJudgments.filter(j => j.judge_notes).map(j => '“' + escapeHtml(j.judge_notes) + '”').join(' • ');
+			row.innerHTML =
+				'<div class="diary-meta"><span><strong>' + escapeHtml(s.coord_code) + '</strong> • ' + dt + '</span><span style="color:var(--ok);">✓ JUDGED (' + jCount + 'x) • AVG SRI: ' + s.avg_sri_score + '/7 • HITS: ' + s.hit_count + '/' + jCount + '</span></div>' +
+				'<div style="font-size:13px;font-weight:800;color:var(--accent);margin-top:4px;">REVEALED TARGET: ' + escapeHtml(trueTarget.name) + ' (' + escapeHtml(trueTarget.coords) + ')</div>' +
+				'<div style="font-size:11.5px;color:var(--sub);margin-top:2px;">Category: ' + escapeHtml(trueTarget.category) + ' • ' + escapeHtml(trueTarget.cues) + '</div>' +
+				(notesList ? '<div style="font-size:11.5px;color:var(--accent2);margin-top:4px;">Judge Feedback: ' + notesList + '</div>' : '');
+		}
+		box.appendChild(row);
+	});
+
+	container.appendChild(box);
+}
