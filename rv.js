@@ -67,13 +67,18 @@ async function renderRemoteViewingLab() {
 		return;
 	}
 
-	const [sRes, jRes] = await Promise.all([
-		fetch(SUPABASE_URL + '/rest/v1/rv_sessions?select=*&order=created_at.desc&limit=100', { headers: sbHeaders(true) }),
-		fetch(SUPABASE_URL + '/rest/v1/rv_judgments?select=*&order=created_at.desc&limit=300', { headers: sbHeaders(true) })
-	]);
-	const sessions = sRes.ok ? await sRes.json() : [];
-	const judgments = jRes.ok ? await jRes.json() : [];
-
+	let sessions = [];
+	let judgments = [];
+	try {
+		const [sRes, jRes] = await Promise.all([
+			fetch(SUPABASE_URL + '/rest/v1/rv_sessions?select=*&order=created_at.desc&limit=100', { headers: sbHeaders(false) }),
+			fetch(SUPABASE_URL + '/rest/v1/rv_judgments?select=*&order=created_at.desc&limit=300', { headers: sbHeaders(false) })
+		]);
+		if (sRes.ok) sessions = await sRes.json();
+		if (jRes.ok) judgments = await jRes.json();
+	} catch (e) {
+		console.warn('CRV load err:', e);
+	}
 	const myId = sbSession.user.id;
 	const mySessions = sessions.filter(s => s.user_id === myId);
 	const myJudgments = judgments.filter(j => j.judge_id === myId);
@@ -307,8 +312,8 @@ function renderNewCrvSessionCard(container) {
 					submitBtn.textContent = 'Lock & Submit Blind CRV Session';
 					return;
 				}
-				showToast('CRV session ' + packet.coordCode + ' locked & submitted!');
-				setTimeout(() => { renderRemoteViewingLab(); }, 150);
+				renderRemoteViewingLab();
+				if (typeof showToast === 'function') showToast('CRV session ' + packet.coordCode + ' locked & submitted!');
 			} catch (err) {
 				showToast('Error: ' + (err && err.message ? err.message : err));
 				submitBtn.disabled = false;
