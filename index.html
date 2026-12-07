@@ -187,6 +187,7 @@
 			</div>
 						<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px;">
 				<button class="primary" style="padding:9px 14px;font-size:13px;" onclick="showCommunitySub('about')">Ψ About ZenPsi</button>
+				<button class="secondary" style="padding:9px 14px;font-size:13px;border-color:var(--accent2);" onclick="showCommunitySub('rv')">👁️ Remote Viewing</button>							
 				<button class="secondary" style="padding:9px 14px;font-size:13px;border-color:var(--accent);" onclick="showCommunitySub('kits')">🛒 Kits &amp; Store</button>
 				<button class="secondary" style="padding:9px 14px;font-size:13px;border-color:var(--accent);" onclick="showCommunitySub('forum')">💬 Forum Boards</button>
 				<button class="secondary" style="padding:9px 14px;font-size:13px;" onclick="showCommunitySub('global')">🌐 Global Dataset</button>
@@ -217,7 +218,7 @@
 							<div style="font-size:12px;color:var(--sub);margin-top:4px;line-height:1.45;">High-focus binary polarity sensing (Left / Right or 0 / 1) across 24 quantum-whitened trials to measure rapid intuitive resonance. Baseline: 12/24 (50%).</div>
 						</div>
 						<div style="background:var(--bg-bot);padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.08);">
-							<div style="font-weight:800;font-size:13px;color:var(--accent2);">4. Coordinate Remote Viewing (Coming Soon)</div>
+							<div style="font-weight:800;font-size:13px;color:var(--accent2);">4. Coordinate Remote Viewing (Stargate CRV)</div>
 							<div style="font-size:12px;color:var(--sub);margin-top:4px;line-height:1.45;">Modeled after the CIA's Project Stargate remote viewing protocols—the ZenPsi quantum generator assigns a blind real-world location coordinate while you sketch and log sensory impressions, followed by double-blind peer judging.</div>
 						</div>
 					</div>
@@ -347,7 +348,9 @@
 					</p>
 				</div>
 			</div>
-
+			<div id="csub-rv" style="display:none;gap:12px;">
+				<div id="rvLabContainer" style="display:grid;gap:12px;"></div>
+			</div>
 			<div id="csub-kits" style="display:none;gap:12px;">
 				<div class="stat-box" style="border-color:var(--accent);">
 					<div class="stat-label">ZENPSI LAB • BATCH #1 PROTOTYPE KITS</div>
@@ -580,7 +583,7 @@
 <script src="cloud.js?v=32"></script>
 <script>
 function showCommunitySub(sub) {
-	['about', 'kits', 'global', 'leaders', 'forum', 'profile'].forEach(k => {
+	['about', 'rv', 'kits', 'global', 'leaders', 'forum', 'profile'].forEach(k => {
 		const el = document.getElementById('csub-' + k);
 		if (el) el.style.display = (k === sub) ? 'grid' : 'none';
 	});
@@ -589,6 +592,7 @@ function showCommunitySub(sub) {
 	if (sub === 'global') loadGlobalLabData();
 	if (sub === 'leaders') loadLeaderboards();
 	if (sub === 'forum') renderForumIndex();
+	if (sub === 'rv' && typeof renderRemoteViewingLab === 'function') renderRemoteViewingLab();	
 }
 function openForumDirect() {
 	switchTab('community', document.getElementById('tabForumBtn'));
