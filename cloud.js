@@ -100,89 +100,77 @@ function updateCloudAuthUI() {
 
 	if (sbSession && sbSession.user && cloudProfile) {
 		const left = document.createElement('div');
-		left.style.cssText = 'display:flex;align-items:center;gap:10px;cursor:pointer;';
+		left.style.cssText = 'display:flex;align-items:center;gap:8px;cursor:pointer;';
 		left.title = 'Click to edit your Avatar & Bio';
 		left.onclick = openEditProfileModal;
-		left.innerHTML = renderAvatarHTML(cloudProfile, 40);
+		left.innerHTML = renderAvatarHTML(cloudProfile, 30);
 
 		const infoWrap = document.createElement('div');
 		const badge = document.createElement('div');
-		badge.style.cssText = 'color:var(--ok);font-family:var(--font-mono);font-size:12px;font-weight:700;';
+		badge.style.cssText = 'color:var(--ok);font-family:var(--font-mono);font-size:11px;font-weight:700;';
 		badge.textContent = 'ONLINE: ' + cloudProfile.username + ' (' + (cloudProfile.total_runs || 0) + ' Cloud Runs)';
 		const hint = document.createElement('div');
-		hint.style.cssText = 'color:var(--sub);font-size:11px;';
-		hint.textContent = cloudProfile.bio ? cloudProfile.bio : 'Click avatar or "Edit Avatar & Bio" to customize your profile';
+		hint.style.cssText = 'color:var(--sub);font-size:10px;';
+		hint.textContent = cloudProfile.bio ? cloudProfile.bio : 'Tap avatar to edit bio';
 		infoWrap.appendChild(badge);
 		infoWrap.appendChild(hint);
 		left.appendChild(infoWrap);
 
 		const right = document.createElement('div');
-		right.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;';
-
-		const btnForum = document.createElement('button');
-		btnForum.className = 'primary';
-		btnForum.textContent = '💬 Forum';
-		btnForum.onclick = openForumDirect;
+		right.style.cssText = 'display:flex;flex-wrap:wrap;gap:5px;';
+		const smStyle = 'padding:5px 9px;font-size:11px;';
 
 		const btnEdit = document.createElement('button');
-		btnEdit.className = 'secondary';
-		btnEdit.textContent = '✎ Edit Avatar & Bio';
+		btnEdit.className = 'ghost';
+		btnEdit.style.cssText = smStyle;
+		btnEdit.textContent = '✎ Avatar & Bio';
 		btnEdit.onclick = openEditProfileModal;
 
 		const btnUp = document.createElement('button');
-		btnUp.className = 'primary';
+		btnUp.className = 'secondary';
+		btnUp.style.cssText = smStyle + 'border-color:var(--accent);';
 		btnUp.textContent = '☁ Upload to Cloud';
-		btnUp.title = 'Save your handheld runs from this device up to the cloud';
 		btnUp.onclick = syncLocalToCloud;
 
 		const btnDown = document.createElement('button');
 		btnDown.className = 'ghost';
+		btnDown.style.cssText = smStyle;
 		btnDown.textContent = '☁ Download from Cloud';
-		btnDown.title = 'Restore saved cloud runs onto a new or cleared device';
 		btnDown.onclick = () => syncCloudToLocal(false);
-
-		const btnPub = document.createElement('button');
-		btnPub.className = 'ghost';
-		btnPub.textContent = 'My Profile';
-		btnPub.onclick = () => openPublicProfile(cloudProfile.username);
 
 		const btnOut = document.createElement('button');
 		btnOut.className = 'ghost';
+		btnOut.style.cssText = smStyle;
 		btnOut.textContent = 'Sign Out';
 		btnOut.onclick = cloudSignOut;
 
-		right.appendChild(btnForum);
 		right.appendChild(btnEdit);
 		right.appendChild(btnUp);
 		right.appendChild(btnDown);
-		right.appendChild(btnPub);
 		right.appendChild(btnOut);
 
 		box.appendChild(left);
 		box.appendChild(right);
 	} else {
 		const label = document.createElement('span');
-		label.style.cssText = 'font-size:12px;color:var(--txt);font-family:var(--font-mono);font-weight:700;';
-		label.textContent = 'BIO-QUANTUM CLOUD & FORUM:';
+		label.style.cssText = 'font-size:11px;color:var(--sub);font-family:var(--font-mono);';
+		label.textContent = 'ZENPSI CLOUD:';
 
 		const right = document.createElement('div');
-		right.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;';
-
-		const btnForum = document.createElement('button');
-		btnForum.className = 'secondary';
-		btnForum.textContent = '💬 Browse Research Forum';
-		btnForum.onclick = openForumDirect;
+		right.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;';
 
 		const btnIn = document.createElement('button');
-		btnIn.className = 'primary';
+		btnIn.className = 'secondary';
+		btnIn.style.cssText = 'padding:5px 10px;font-size:11px;border-color:var(--accent);';
 		btnIn.textContent = 'Sign In / Create Account';
 		btnIn.onclick = openAuthModal;
 
-		right.appendChild(btnForum);
 		right.appendChild(btnIn);
 		box.appendChild(label);
 		box.appendChild(right);
 	}
+	renderMyProfilePreviewCard();
+}
 function renderMyProfilePreviewCard() {
 	const box = document.getElementById('myProfilePreviewCard');
 	if (!box) return;
@@ -211,7 +199,6 @@ function renderMyProfilePreviewCard() {
 	}
 }
 	
-}
 
 function isStaffModerator() {
 	return !!(cloudProfile && (cloudProfile.role === 'admin' || cloudProfile.role === 'moderator'));
