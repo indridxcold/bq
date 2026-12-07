@@ -185,15 +185,14 @@ function updateCloudAuthUI() {
 	}
 }
 
-const TURNSTILE_SITE_KEY = '0x4AAAAAAGiW_wbhXorTrny5';
-let turnstileWidgetId = null;
-let turnstileToken = '';
+function isStaffModerator() {
+	return !!(cloudProfile && (cloudProfile.role === 'admin' || cloudProfile.role === 'moderator'));
+}
 
 function openAuthModal() {
 	document.getElementById('syncModalTitle').textContent = 'Researcher Cloud Account';
 	const body = document.getElementById('syncModalBody');
 	body.innerHTML = '';
-	turnstileToken = '';
 
 	const userIn = document.createElement('input');
 	userIn.id = 'authUser';
@@ -208,11 +207,6 @@ function openAuthModal() {
 	passIn.id = 'authPass';
 	passIn.type = 'password';
 	passIn.placeholder = 'Password (min 8 characters)';
-
-	const captchaBox = document.createElement('div');
-	captchaBox.id = 'turnstileContainer';
-	captchaBox.style.cssText = 'min-height:66px;display:flex;justify-content:center;align-items:center;font-size:11px;color:var(--sub);';
-	captchaBox.textContent = 'Loading Cloudflare verification...';
 
 	const row = document.createElement('div');
 	row.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:8px;';
@@ -232,33 +226,10 @@ function openAuthModal() {
 	body.appendChild(userIn);
 	body.appendChild(emailIn);
 	body.appendChild(passIn);
-	body.appendChild(captchaBox);
 	body.appendChild(row);
 	document.getElementById('syncModal').classList.add('open');
-
-	let tries = 0;
-	const mountTurnstile = () => {
-		const el = document.getElementById('turnstileContainer');
-		if (!el) return;
-		if (window.turnstile) {
-			el.textContent = '';
-			try {
-				if (turnstileWidgetId !== null) window.turnstile.remove(turnstileWidgetId);
-				turnstileWidgetId = window.turnstile.render('#turnstileContainer', {
-					sitekey: TURNSTILE_SITE_KEY,
-					theme: 'dark',
-					callback: (tok) => { turnstileToken = tok; },
-					'expired-callback': () => { turnstileToken = ''; }
-				});
-			} catch (e) {}
-		} else if (tries++ < 25) {
-			setTimeout(mountTurnstile, 200);
-		} else {
-			el.textContent = 'Verification widget blocked by browser/network';
-		}
-	};
-	mountTurnstile();
 }
+
 async function handleEmailAuth(isSignUp) {
 	const email = document.getElementById('authEmail').value.trim();
 	const password = document.getElementById('authPass').value;
@@ -268,15 +239,11 @@ async function handleEmailAuth(isSignUp) {
 		showToast('Enter valid email & 8+ char password');
 		return;
 	}
-	if (window.turnstile && !turnstileToken) {
-		showToast('Please complete the verification check first');
-		return;
-	}
 
 	const endpoint = isSignUp ? '/auth/v1/signup' : '/auth/v1/token?grant_type=password';
 	const payload = isSignUp
-		? { email, password, data: { username: handle }, gotrue_meta_security: { captcha_token: turnstileToken } }
-		: { email, password, gotrue_meta_security: { captcha_token: turnstileToken } };
+		? { email, password, data: { username: handle } }
+		: { email, password };
 
 	try {
 		const res = await fetch(SUPABASE_URL + endpoint, {
@@ -286,10 +253,6 @@ async function handleEmailAuth(isSignUp) {
 		});
 		const data = await res.json();
 		if (!res.ok) {
-			if (window.turnstile && turnstileWidgetId !== null) {
-				window.turnstile.reset(turnstileWidgetId);
-				turnstileToken = '';
-			}
 			showToast(data.msg || data.error_description || 'Authentication failed');
 			return;
 		}
@@ -305,7 +268,6 @@ async function handleEmailAuth(isSignUp) {
 		showToast('Err: ' + (err && err.message ? err.message : err));
 	}
 }
-
 function cloudSignOut() {
 	sbSession = null;
 	cloudProfile = null;
@@ -922,7 +884,10 @@ async function renderForumCategory(categoryId, page = 1) {
 		}
 	});
 
-	catThreads.sort((a, b) => new Date(lastPostMap[b.id].created_at) - new Date(lastPostMap[a.id].created_at));
+	catThreads.sort((a, b) => {
+		if (!!b.is_pinned !== !!a.is_pinned) return b.is_pinned ? 1 : -1;
+		return new Date(lastPostMap[b.id].created_at) - new Date(lastPostMap[a.id].created_at);
+	});
 
 	const perPage = 10;
 	const totalPages = Math.max(1, Math.ceil(catThreads.length / perPage));
@@ -980,8 +945,8 @@ async function renderForumCategory(categoryId, page = 1) {
 				: ((lastP.profiles && lastP.profiles.username) ? lastP.profiles.username : uName);
 			const lastDt = new Date(lastP.created_at).toLocaleDateString([], { month: 'short', day: 'numeric' });
 			const preview = isDel ? '[Original post removed by author]' : (t.body || '').replace(/\s+/g, ' ').slice(0, 95);
+			const pinBadge = t.is_pinned ? '<span class="mini-pill" style="border-color:var(--accent);color:var(--accent);margin-right:6px;">📌 PINNED</span>' : '';
 			const runBadge = (!isDel && t.attached_run) ? '<span class="mini-pill" style="margin-left:6px;">VERIFIED RUN #' + t.attached_run.device_run_id + '</span>' : '';
-
 			const card = document.createElement('div');
 			card.className = 'thread-card';
 			card.onclick = () => renderForumThread(t.id);
@@ -989,7 +954,7 @@ async function renderForumCategory(categoryId, page = 1) {
 			card.innerHTML =
 				renderAvatarHTML(prof, 44) +
 				'<div style="min-width:0;">' +
-					'<div style="font-weight:800;font-size:14px;color:var(--accent);">' + escapeHtml(t.title) + runBadge + '</div>' +
+					'<div style="font-weight:800;font-size:14px;color:var(--accent);">' + pinBadge + escapeHtml(t.title) + runBadge + '</div>' +
 					'<div style="font-size:12px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px;">' + escapeHtml(preview) + '</div>' +
 					'<div style="font-size:11px;font-family:var(--font-mono);color:var(--sub);margin-top:4px;">' + byline + '</div>' +
 				'</div>' +
@@ -1047,6 +1012,19 @@ async function renderForumThread(threadId) {
 	}
 	const threadReplies = allPosts.filter(p => p.parent_id === threadId);
 	const posts = [topic, ...threadReplies];
+	const upvoteCounts = {};
+	const myUpvotedIds = new Set();
+	try {
+		const postIds = posts.map(p => p.id).join(',');
+		const uRes = await fetch(SUPABASE_URL + '/rest/v1/post_upvotes?post_id=in.(' + postIds + ')&select=post_id,user_id', { headers: sbHeaders(false) });
+		const uRows = await uRes.json();
+		if (Array.isArray(uRows)) {
+			uRows.forEach(u => {
+				upvoteCounts[u.post_id] = (upvoteCounts[u.post_id] || 0) + 1;
+				if (sbSession && sbSession.user && u.user_id === sbSession.user.id) myUpvotedIds.add(u.post_id);
+			});
+		}
+	} catch (e) {}
 
 	container.innerHTML = '';
 
@@ -1142,6 +1120,27 @@ async function renderForumThread(threadId) {
 		const pFoot = document.createElement('div');
 		pFoot.style.cssText = 'display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;';
 		const isAuthor = (!isTombstoned && sbSession && sbSession.user && sbSession.user.id === post.user_id);
+
+		if (!isTombstoned) {
+			const count = upvoteCounts[post.id] || 0;
+			const hasVoted = myUpvotedIds.has(post.id);
+			const upBtn = document.createElement('button');
+			upBtn.className = hasVoted ? 'secondary' : 'ghost';
+			upBtn.style.cssText = hasVoted ? 'border-color:var(--accent);color:var(--accent);font-weight:700;' : '';
+			upBtn.textContent = 'Ψ+ ' + count;
+			upBtn.title = hasVoted ? 'Remove Resonance' : 'Resonate / Upvote';
+			upBtn.onclick = () => togglePostUpvote(post.id, topic.id);
+			pFoot.appendChild(upBtn);
+		}
+
+		if (idx === 0 && isStaffModerator()) {
+			const pinBtn = document.createElement('button');
+			pinBtn.className = 'ghost';
+			pinBtn.style.color = 'var(--accent)';
+			pinBtn.textContent = topic.is_pinned ? '📌 Unpin Thread' : '📌 Pin Thread';
+			pinBtn.onclick = () => togglePinThread(topic.id, !topic.is_pinned);
+			pFoot.appendChild(pinBtn);
+		}
 
 		if (isAuthor) {
 			const eBtn = document.createElement('button');
@@ -1392,4 +1391,36 @@ async function deleteForumPost(postId, isTopic, threadId, category, replyCount =
 	} else {
 		renderForumThread(threadId);
 	}
+}
+async function togglePostUpvote(postId, threadId) {
+	if (!sbSession || !sbSession.user) { openAuthModal(); return; }
+	const checkRes = await fetch(SUPABASE_URL + '/rest/v1/post_upvotes?post_id=eq.' + postId + '&user_id=eq.' + sbSession.user.id, {
+		headers: sbHeaders(true)
+	});
+	const existing = await checkRes.json();
+	if (Array.isArray(existing) && existing.length > 0) {
+		await fetch(SUPABASE_URL + '/rest/v1/post_upvotes?post_id=eq.' + postId + '&user_id=eq.' + sbSession.user.id, {
+			method: 'DELETE',
+			headers: sbHeaders(true)
+		});
+	} else {
+		await fetch(SUPABASE_URL + '/rest/v1/post_upvotes', {
+			method: 'POST',
+			headers: sbHeaders(true),
+			body: JSON.stringify({ post_id: postId, user_id: sbSession.user.id })
+		});
+	}
+	renderForumThread(threadId);
+}
+
+async function togglePinThread(threadId, shouldPin) {
+	if (!isStaffModerator()) { showToast('Moderator access required'); return; }
+	const res = await fetch(SUPABASE_URL + '/rest/v1/forum_posts?id=eq.' + threadId, {
+		method: 'PATCH',
+		headers: sbHeaders(true),
+		body: JSON.stringify({ is_pinned: shouldPin })
+	});
+	if (!res.ok) { showToast('Pin failed (' + res.status + ')'); return; }
+	showToast(shouldPin ? 'Thread pinned to top of board!' : 'Thread unpinned');
+	renderForumThread(threadId);
 }
