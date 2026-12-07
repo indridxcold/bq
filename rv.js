@@ -36,19 +36,87 @@ function qRandInt(max) {
 	return arr[0] % max;
 }
 
-function generateCrvTrialPacket() {
-	const indices = [];
-	while (indices.length < 4) {
-		const r = qRandInt(STARGATE_TARGETS.length);
-		if (!indices.includes(r)) indices.push(r);
+const STARGATE_CATEGORIES = [
+	{ cat: 'Category:Volcanoes', label: 'Volcanic / Mountain' },
+	{ cat: 'Category:Suspension_bridges', label: 'Bridge / Engineering' },
+	{ cat: 'Category:Waterfalls', label: 'Waterfall / River' },
+	{ cat: 'Category:Glaciers', label: 'Glacier / Ice' },
+	{ cat: 'Category:Ancient_monuments', label: 'Ancient Monument' },
+	{ cat: 'Category:Lighthouses', label: 'Coastal Lighthouse' },
+	{ cat: 'Category:Canyons', label: 'Canyon / Gorge' },
+	{ cat: 'Category:Dams', label: 'Dam / Reservoir' },
+	{ cat: 'Category:Castles', label: 'Fortress / Castle' },
+	{ cat: 'Category:Astronomical_observatories', label: 'Observatory / Dome' },
+	{ cat: 'Category:Deserts', label: 'Desert / Arid Basin' },
+	{ cat: 'Category:Islands', label: 'Island / Coastline' },
+	{ cat: 'Category:Caves', label: 'Cavern / Subterranean' },
+	{ cat: 'Category:Cathedrals', label: 'Cathedral / Architecture' },
+	{ cat: 'Category:National_parks_of_the_United_States', label: 'National Park / Wilderness' },
+	{ cat: 'Category:World_Heritage_Sites', label: 'World Heritage Landmark' }
+];
+
+function formatCoordPair(lat, lon) {
+	const ns = lat >= 0 ? 'N' : 'S';
+	const ew = lon >= 0 ? 'E' : 'W';
+	return Math.abs(lat).toFixed(4) + '° ' + ns + ', ' + Math.abs(lon).toFixed(4) + '° ' + ew;
+}
+
+async function fetchCategoryTarget(catObj, seenSet) {
+	const url = 'https://wikipedia.org' +
+		encodeURIComponent(catObj.cat) +
+		'&gcmtype=page&gcmlimit=50&prop=coordinates|pageimages|extracts&exintro=1&explaintext=1&exsentences=1&pithumbsize=640&format=json&origin=*';
+	const res = await fetch(url);
+	if (!res.ok) return null;
+	const data = await res.json();
+	const pages = data && data.query && data.query.pages ? Object.values(data.query.pages) : [];
+	const valid = pages.filter(p =>
+		p && p.title && !seenSet.has(p.title) &&
+		p.thumbnail && p.thumbnail.source &&
+		Array.isArray(p.coordinates) && p.coordinates.length > 0
+	);
+	if (!valid.length) return null;
+	const pick = valid[qRandInt(valid.length)];
+	const c = pick.coordinates[0];
+	const cleanCues = (pick.extract || catObj.label).replace(/\s+/g, ' ').trim().slice(0, 140);
+	return {
+		name: pick.title,
+		coords: formatCoordPair(c.lat, c.lon),
+		lat: c.lat,
+		lon: c.lon,
+		category: catObj.label,
+		cues: cleanCues,
+		img: pick.thumbnail.source
+	};
+}
+
+async function generateCrvTrialPacket(seenNames = new Set()) {
+	const chosenCats = [];
+	while (chosenCats.length < 4) {
+		const c = STARGATE_CATEGORIES[qRandInt(STARGATE_CATEGORIES.length)];
+		if (!chosenCats.includes(c)) chosenCats.push(c);
 	}
+
+	let candidates = [];
+	try {
+		const fetched = await Promise.all(chosenCats.map(c => fetchCategoryTarget(c, seenNames)));
+		candidates = fetched.filter(Boolean);
+	} catch (e) {}
+
+	// Fill any missing slots from fallback pool (excluding already-seen names)
+	const fallbackPool = STARGATE_TARGETS.filter(t => !seenNames.has(t.name));
+	const sourcePool = fallbackPool.length >= 4 ? fallbackPool : STARGATE_TARGETS;
+	while (candidates.length < 4) {
+		const r = sourcePool[qRandInt(sourcePool.length)];
+		if (!candidates.some(x => x.name === r.name)) candidates.push(r);
+	}
+
 	const targetIndex = qRandInt(4);
 	const codeA = String(1000 + qRandInt(9000));
 	const codeB = String(1000 + qRandInt(9000));
 	return {
 		coordCode: 'TRG-' + codeA + '-' + codeB,
 		targetIndex,
-		candidates: indices.map(i => STARGATE_TARGETS[i])
+		candidates
 	};
 }
 
@@ -114,10 +182,18 @@ async function renderRemoteViewingLab() {
 	}
 
 	// New CRV Viewing Session Form (Unlocked if 1st session, or 1-for-1 quota met, or no peer queue waiting)
+	const seenNames = new Set();
+	mySessions.forEach(s => {
+		if (Array.isArray(s.candidates)) {
+			s.candidates.forEach(c => { if (c && c.name) seenNames.add(c.name); });
+		}
+	});
+
 	const unjudgedMine = mySessions.filter(s => (s.judgments_count || 0) === 0).length;
 	if (!mustJudgeFirst && unjudgedMine < 7) {
-		renderNewCrvSessionCard(box);
+		await renderNewCrvSessionCard(box, seenNames);
 	} else if (!mustJudgeFirst && unjudgedMine >= 7) {
+
 		const capCard = document.createElement('div');
 		capCard.className = 'stat-box';
 		capCard.style.borderColor = 'var(--accent)';
@@ -229,8 +305,8 @@ async function submitBlindJudgment(sessionId) {
 	renderRemoteViewingLab();
 }
 
-function renderNewCrvSessionCard(container) {
-	const packet = generateCrvTrialPacket();
+async function renderNewCrvSessionCard(container, seenNames = new Set()) {
+	const packet = await generateCrvTrialPacket(seenNames);
 	const card = document.createElement('div');
 	card.className = 'stat-box';
 	card.style.borderColor = 'var(--accent)';
