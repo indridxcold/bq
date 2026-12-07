@@ -308,7 +308,7 @@ function renderNewCrvSessionCard(container) {
 					return;
 				}
 				showToast('CRV session ' + packet.coordCode + ' locked & submitted!');
-				renderRemoteViewingLab();
+				setTimeout(() => { renderRemoteViewingLab(); }, 150);
 			} catch (err) {
 				showToast('Error: ' + (err && err.message ? err.message : err));
 				submitBtn.disabled = false;
