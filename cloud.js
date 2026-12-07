@@ -1397,32 +1397,49 @@ async function deleteForumPost(postId, isTopic, threadId, category, replyCount =
 }
 async function togglePostUpvote(postId, threadId) {
 	if (!sbSession || !sbSession.user) { openAuthModal(); return; }
-	const checkRes = await fetch(SUPABASE_URL + '/rest/v1/post_upvotes?post_id=eq.' + postId + '&user_id=eq.' + sbSession.user.id, {
+	let checkRes = await fetch(SUPABASE_URL + '/rest/v1/post_upvotes?post_id=eq.' + postId + '&user_id=eq.' + sbSession.user.id, {
 		headers: sbHeaders(true)
 	});
+	if (checkRes.status === 401 && await refreshSupabaseSession()) {
+		checkRes = await fetch(SUPABASE_URL + '/rest/v1/post_upvotes?post_id=eq.' + postId + '&user_id=eq.' + sbSession.user.id, {
+			headers: sbHeaders(true)
+		});
+	}
 	const existing = await checkRes.json();
+	let opRes;
 	if (Array.isArray(existing) && existing.length > 0) {
-		await fetch(SUPABASE_URL + '/rest/v1/post_upvotes?post_id=eq.' + postId + '&user_id=eq.' + sbSession.user.id, {
+		opRes = await fetch(SUPABASE_URL + '/rest/v1/post_upvotes?post_id=eq.' + postId + '&user_id=eq.' + sbSession.user.id, {
 			method: 'DELETE',
 			headers: sbHeaders(true)
 		});
 	} else {
-		await fetch(SUPABASE_URL + '/rest/v1/post_upvotes', {
+		opRes = await fetch(SUPABASE_URL + '/rest/v1/post_upvotes', {
 			method: 'POST',
 			headers: sbHeaders(true),
 			body: JSON.stringify({ post_id: postId, user_id: sbSession.user.id })
 		});
+	}
+	if (!opRes.ok) {
+		showToast('Upvote failed (' + opRes.status + ')');
+		return;
 	}
 	renderForumThread(threadId);
 }
 
 async function togglePinThread(threadId, shouldPin) {
 	if (!isStaffModerator()) { showToast('Moderator access required'); return; }
-	const res = await fetch(SUPABASE_URL + '/rest/v1/forum_posts?id=eq.' + threadId, {
+	let res = await fetch(SUPABASE_URL + '/rest/v1/forum_posts?id=eq.' + threadId, {
 		method: 'PATCH',
 		headers: sbHeaders(true),
 		body: JSON.stringify({ is_pinned: shouldPin })
 	});
+	if (res.status === 401 && await refreshSupabaseSession()) {
+		res = await fetch(SUPABASE_URL + '/rest/v1/forum_posts?id=eq.' + threadId, {
+			method: 'PATCH',
+			headers: sbHeaders(true),
+			body: JSON.stringify({ is_pinned: shouldPin })
+		});
+	}
 	if (!res.ok) { showToast('Pin failed (' + res.status + ')'); return; }
 	showToast(shouldPin ? 'Thread pinned to top of board!' : 'Thread unpinned');
 	renderForumThread(threadId);
