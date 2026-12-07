@@ -183,6 +183,34 @@ function updateCloudAuthUI() {
 		box.appendChild(label);
 		box.appendChild(right);
 	}
+function renderMyProfilePreviewCard() {
+	const box = document.getElementById('myProfilePreviewCard');
+	if (!box) return;
+	if (sbSession && sbSession.user && cloudProfile) {
+		const contTag = cloudProfile.continuous_verified ? ' <span class="mini-pill">100% CONTINUOUS LOG</span>' : '';
+		const bioHtml = cloudProfile.bio
+			? escapeHtml(cloudProfile.bio)
+			: '<span style="color:var(--sub);font-style:italic;">No researcher bio set yet — tap "Edit Avatar &amp; Bio" above to introduce yourself.</span>';
+		box.innerHTML =
+			'<div style="display:flex;align-items:flex-start;gap:14px;background:var(--bg-bot);padding:14px;border-radius:12px;border:1px solid rgba(255,255,255,0.12);">' +
+				renderAvatarHTML(cloudProfile, 68) +
+				'<div style="flex:1;min-width:0;">' +
+					'<div style="font-size:17px;font-weight:800;color:var(--accent);">' + escapeHtml(cloudProfile.username) + contTag + '</div>' +
+					'<div style="font-size:11px;font-family:var(--font-mono);color:var(--accent2);margin:2px 0 6px;">' + getRankTitle(cloudProfile.total_runs || 0) + ' • ' + (cloudProfile.total_runs || 0) + ' Cloud Runs</div>' +
+					'<div style="font-size:13px;color:var(--txt);line-height:1.45;">' + bioHtml + '</div>' +
+				'</div>' +
+			'</div>';
+	} else {
+		box.innerHTML =
+			'<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;background:var(--bg-bot);padding:14px;border-radius:12px;border:1px dashed var(--accent);">' +
+				'<div style="font-size:13px;color:var(--txt);line-height:1.45;flex:1;min-width:200px;">' +
+					'<strong style="color:var(--accent);">Sign in or create a Researcher Account</strong> to customize your avatar &amp; bio, sync runs across devices, and join the ZenPsi Lab community.' +
+				'</div>' +
+				'<button class="primary" onclick="openAuthModal()">Sign In / Create Account</button>' +
+			'</div>';
+	}
+}
+	
 }
 
 function isStaffModerator() {
@@ -1494,15 +1522,19 @@ async function loadAdminWaitlist() {
 	});
 }
 
+function getLiveZenPsiUrl() {
+	return window.location.origin + window.location.pathname;
+}
+
 function getZenPsiInviteText() {
-	return 'Join me on ZenPsi & Bio-Quantum Lab — a stigma-free, hardware-verified community exploring precognition, ESP, and remote viewing with true quantum entropy:\nhttps://github.io';
+	return 'Join me on ZenPsi Lab — a stigma-free, hardware-verified community exploring precognition, ESP, and remote viewing with true quantum entropy:\n' + getLiveZenPsiUrl();
 }
 
 async function shareZenPsiLab() {
 	const shareData = {
-		title: 'ZenPsi & Bio-Quantum Lab',
+		title: 'ZenPsi Lab',
 		text: 'Explore precognition, ESP, and remote viewing in an open, hardware-verified parapsychology research community:',
-		url: 'https://github.io'
+		url: getLiveZenPsiUrl()
 	};
 	if (navigator.share) {
 		try {
@@ -1512,7 +1544,6 @@ async function shareZenPsiLab() {
 	}
 	copyZenPsiInvite();
 }
-
 async function copyZenPsiInvite() {
 	try {
 		await navigator.clipboard.writeText(getZenPsiInviteText());
