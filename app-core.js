@@ -9,24 +9,24 @@ const THEMES = [
 ];
 
 const BADGES = [
-	{ code:'1st', icon:'✦', title:'FIRST SPARK', desc:'Complete 1st quantum run' },
-	{ code:'10x', icon:'◈', title:'LAB INITIATE', desc:'Complete 10 total runs' },
-	{ code:'25x', icon:'❖', title:'ADEPT RESEARCHER', desc:'Complete 25 total runs' },
-	{ code:'50x', icon:'✺', title:'QUANTUM VETERAN', desc:'Complete 50 total runs' },
-	{ code:'100', icon:'♕', title:'GRAND ORACLE', desc:'Complete 100 total runs' },
-	{ code:'3/d', icon:'△', title:'FOCUSED TRIO', desc:'Complete 3 runs in 1 day' },
-	{ code:'7/d', icon:'⬡', title:'DEEP IMMERSION', desc:'Complete 7 runs in 1 day' },
-	{ code:'30d', icon:'☾', title:'LUNAR CYCLE', desc:'Log 30 runs in 30 days' },
-	{ code:'365', icon:'☀', title:'SOLAR YEAR', desc:'Use daily for 365 days' },
-	{ code:'Z+1', icon:'👁', title:'INTUITION LIFT', desc:'Score 7/25+ on Zener Cards' },
-	{ code:'Z+2', icon:'☥', title:'PRECOG LOCK', desc:'Score 9/25+ on Zener (Top 5%)' },
-	{ code:'Z+3', icon:'✧', title:'THIRD EYE OPEN', desc:'Score 11/25+ on Zener (Z +3.0)' },
-	{ code:'P+1', icon:'🔥', title:'GENTLE PULL', desc:'Reach +1.00 Sigma on PEAR' },
-	{ code:'P+2', icon:'⚡', title:'FIELD LOCK', desc:'Reach +1.96 Sigma on PEAR' },
-	{ code:'B15', icon:'❀', title:'LOTUS BLOOM', desc:'Score 15/24+ on Binary Psi' },
-	{ code:'B17', icon:'❂', title:'SOLAR SOVEREIGN', desc:'Score 17/24+ on Binary Psi' },
-	{ code:'INV', icon:'☯', title:'SHADOW SHIFT', desc:'Hit Inverse Polarity (Z -1.65)' },
-	{ code:'TRI', icon:'▲', title:'TRIAD SEEKER', desc:'Complete all 3 experiment labs' }
+	{ title: 'FIRST SPARK', desc: 'Complete 1st quantum run', icon: '✨' },
+	{ title: 'LAB INITIATE', desc: 'Complete 10 total runs', icon: '🔮' },
+	{ title: 'ADEPT RESEARCHER', desc: 'Complete 25 total runs', icon: '🧭' },
+	{ title: 'QUANTUM VETERAN', desc: 'Complete 50 total runs', icon: '🌌' },
+	{ title: 'GRAND ORACLE', desc: 'Complete 100 total runs', icon: '👑' },
+	{ title: 'FOCUSED TRIO', desc: 'Complete 3 runs in 1 day', icon: '🔺' },
+	{ title: 'DEEP IMMERSION', desc: 'Complete 7 runs in 1 day', icon: '💠' },
+	{ title: 'LUNAR CYCLE', desc: 'Log 30 runs in 30 days', icon: '🌙' },
+	{ title: 'SOLAR YEAR', desc: 'Use daily for 365 days', icon: '☀️' },
+	{ title: 'INTUITION LIFT', desc: 'Score 7/25+ on Zener Cards', icon: '👁️' },
+	{ title: 'PRECOG LOCK', desc: 'Score 9/25+ on Zener (Top 5%)', icon: '🗝️' },
+	{ title: 'THIRD EYE OPEN', desc: 'Score 11/25+ on Zener (Z +3.0)', icon: '🌀' },
+	{ title: 'GENTLE PULL', desc: 'Reach Z +1.65σ on PEAR Micro-PK', icon: '🔥' },
+	{ title: 'COHERENCE SURGE', desc: 'Pass Z +1.96σ (95% Gate)', icon: '⚡' },
+	{ title: 'REALITY BENDER', desc: 'Reach Z +2.58σ (99% Gate)', icon: '🕯️' },
+	{ title: 'BINARY ALIGNMENT', desc: 'Score 16/24+ on Binary Psi', icon: '⚖️' },
+	{ title: 'ENTANGLED PULSE', desc: 'Score 18/24+ on Binary Psi', icon: '📡' },
+	{ title: 'QUANTUM SINGULARITY', desc: 'Score 20/24+ on Binary Psi', icon: '🧬' }
 ];
 
 const FORUM_BOARDS = [
