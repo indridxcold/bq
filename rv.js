@@ -46,22 +46,23 @@ async function hydrateRvPhotos(rootEl) {
 		const curSrc = imgEl.getAttribute('src');
 		if (curSrc && curSrc.startsWith('http') && imgEl.complete && imgEl.naturalWidth > 0) continue;
 		try {
-			const slug = encodeURIComponent(title.replace(/\s+/g, '_'));
-			const res = await fetch('https://wikipedia.org' + slug);
-			if (res.ok) {
-				const data = await res.json();
-				const thumb = (data && data.thumbnail && data.thumbnail.source) || (data && data.originalimage && data.originalimage.source);
-				if (thumb) { imgEl.src = thumb; continue; }
-			}
-			const sUrl = 'https://wikipedia.org' +
-				encodeURIComponent(title) + '&gsrlimit=1&prop=pageimages&pithumbsize=640&format=json&origin=*';
-			const sRes = await fetch(sUrl);
-			if (sRes.ok) {
-				const sData = await sRes.json();
-				const pages = sData && sData.query && sData.query.pages ? Object.values(sData.query.pages) : [];
-				if (pages[0] && pages[0].thumbnail && pages[0].thumbnail.source) {
-					imgEl.src = pages[0].thumbnail.source;
-				}
+			const api = new URL('https://wikipedia.org');
+			api.pathname = '/w/api.php';
+			api.searchParams.set('action', 'query');
+			api.searchParams.set('generator', 'search');
+			api.searchParams.set('gsrsearch', title);
+			api.searchParams.set('gsrlimit', '1');
+			api.searchParams.set('prop', 'pageimages');
+			api.searchParams.set('pithumbsize', '640');
+			api.searchParams.set('format', 'json');
+			api.searchParams.set('origin', '*');
+
+			const res = await fetch(api.toString());
+			if (!res.ok) continue;
+			const data = await res.json();
+			const pages = data && data.query && data.query.pages ? Object.values(data.query.pages) : [];
+			if (pages[0] && pages[0].thumbnail && pages[0].thumbnail.source) {
+				imgEl.src = pages[0].thumbnail.source;
 			}
 		} catch (e) {}
 	}
@@ -99,9 +100,21 @@ function formatCoordPair(lat, lon) {
 }
 
 async function fetchCategoryTarget(catObj, seenSet) {
-	const url = 'https://wikipedia.org' +
-		encodeURIComponent(catObj.cat) +
-		'&gcmtype=page&gcmlimit=50&prop=coordinates|pageimages|extracts&exintro=1&explaintext=1&exsentences=1&pithumbsize=640&format=json&origin=*';
+	const api = new URL('https://wikipedia.org');
+	api.pathname = '/w/api.php';
+	api.searchParams.set('action', 'query');
+	api.searchParams.set('generator', 'categorymembers');
+	api.searchParams.set('gcmtitle', catObj.cat);
+	api.searchParams.set('gcmtype', 'page');
+	api.searchParams.set('gcmlimit', '50');
+	api.searchParams.set('prop', 'coordinates|pageimages|extracts');
+	api.searchParams.set('exintro', '1');
+	api.searchParams.set('explaintext', '1');
+	api.searchParams.set('exsentences', '1');
+	api.searchParams.set('pithumbsize', '640');
+	api.searchParams.set('format', 'json');
+	api.searchParams.set('origin', '*');
+	const url = api.toString();
 	const res = await fetch(url);
 	if (!res.ok) return null;
 	const data = await res.json();
