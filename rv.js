@@ -48,11 +48,20 @@ async function hydrateRvPhotos(rootEl) {
 		try {
 			const slug = encodeURIComponent(title.replace(/\s+/g, '_'));
 			const res = await fetch('https://wikipedia.org' + slug);
-			if (!res.ok) continue;
-			const data = await res.json();
-			const thumb = (data && data.thumbnail && data.thumbnail.source) || (data && data.originalimage && data.originalimage.source);
-			if (thumb) {
-				imgEl.src = thumb;
+			if (res.ok) {
+				const data = await res.json();
+				const thumb = (data && data.thumbnail && data.thumbnail.source) || (data && data.originalimage && data.originalimage.source);
+				if (thumb) { imgEl.src = thumb; continue; }
+			}
+			const sUrl = 'https://wikipedia.org' +
+				encodeURIComponent(title) + '&gsrlimit=1&prop=pageimages&pithumbsize=640&format=json&origin=*';
+			const sRes = await fetch(sUrl);
+			if (sRes.ok) {
+				const sData = await sRes.json();
+				const pages = sData && sData.query && sData.query.pages ? Object.values(sData.query.pages) : [];
+				if (pages[0] && pages[0].thumbnail && pages[0].thumbnail.source) {
+					imgEl.src = pages[0].thumbnail.source;
+				}
 			}
 		} catch (e) {}
 	}
