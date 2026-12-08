@@ -43,15 +43,18 @@ async function hydrateRvPhotos(rootEl) {
 	for (const imgEl of imgs) {
 		const title = imgEl.getAttribute('data-wiki-title');
 		if (!title) continue;
-		if (imgEl.getAttribute('src') && imgEl.complete && imgEl.naturalWidth > 0) continue;
+		const curSrc = imgEl.getAttribute('src');
+		if (curSrc && curSrc.startsWith('http') && imgEl.complete && imgEl.naturalWidth > 0) continue;
 		try {
-			const res = await fetch('https://wikipedia.org' + encodeURIComponent(title) + '&prop=pageimages&pithumbsize=640&format=json&origin=*');
+			const url = 'https://wikipedia.org' +
+				encodeURIComponent(title) +
+				'&gsrlimit=1&prop=pageimages&pithumbsize=640&format=json&origin=*';
+			const res = await fetch(url);
 			if (!res.ok) continue;
 			const data = await res.json();
 			const pages = data && data.query && data.query.pages ? Object.values(data.query.pages) : [];
 			if (pages[0] && pages[0].thumbnail && pages[0].thumbnail.source) {
 				imgEl.src = pages[0].thumbnail.source;
-				imgEl.style.display = 'block';
 			}
 		} catch (e) {}
 	}
@@ -250,7 +253,8 @@ function renderBlindJudgeCard(container, session, isBlocking, queueTotal) {
 	let optionsHtml = '<div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(230px, 1fr));gap:10px;">';
 	cands.forEach((c, idx) => {
 		const photoUrl = getTargetPhotoUrl(c);
-		const imgTag = '<img data-wiki-title="' + escapeHtml(c.name) + '" src="' + photoUrl + '" alt="' + escapeHtml(c.name) + '" onerror="this.removeAttribute(\'src\');hydrateRvPhotos(this.parentElement);" style="width:100%;height:140px;object-fit:cover;border-radius:6px;margin-bottom:6px;border:1px solid rgba(255,255,255,0.14);background:#121218;" />';
+		const srcAttr = photoUrl ? 'src="' + photoUrl + '" ' : '';
+		const imgTag = '<img referrerpolicy="no-referrer" data-wiki-title="' + escapeHtml(c.name) + '" ' + srcAttr + 'alt="' + escapeHtml(c.name) + '" onerror="this.removeAttribute(\'src\');hydrateRvPhotos(this.parentElement);" style="width:100%;height:140px;object-fit:cover;border-radius:6px;margin-bottom:6px;border:1px solid rgba(255,255,255,0.14);background:#121218;" />';
 		optionsHtml +=
 			'<label style="display:flex;flex-direction:column;background:var(--bg-bot);padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.14);cursor:pointer;">' +
 				imgTag +
@@ -300,43 +304,51 @@ function renderBlindJudgeCard(container, session, isBlocking, queueTotal) {
 async function submitBlindJudgment(sessionId) {
 	const picked = document.querySelector('input[name="rvJudgeChoice"]:checked');
 	if (!picked) {
-		showToast('Please select one of the 4 candidate targets first');
+		if (typeof showToast === 'function') showToast('Please select one of the 4 candidate targets first');
 		return;
 	}
-	const chosenIndex = parseInt(picked.value, 10);
-	const sriScore = parseInt(document.getElementById('rvJudgeSriScore').value, 10);
-	const judgeNotes = document.getElementById('rvJudgeNotes').value.trim();
+	const btn = document.querySelector('#rvLabContainer button.primary');
+	if (btn) {
+		btn.disabled = true;
+		btn.textContent = 'Submitting Blind Judgment...';
+	}
+	try {
+		const chosenIndex = parseInt(picked.value, 10);
+		const sriScore = parseInt(document.getElementById('rvJudgeSriScore').value, 10);
+		const judgeNotes = document.getElementById('rvJudgeNotes').value.trim();
 
-	let res = await fetch(SUPABASE_URL + '/rest/v1/rv_judgments', {
-		method: 'POST',
-		headers: sbHeaders(true),
-		body: JSON.stringify({
+		const payload = {
 			session_id: sessionId,
 			judge_id: sbSession.user.id,
 			chosen_index: chosenIndex,
 			sri_score: sriScore,
 			judge_notes: judgeNotes
-		})
-	});
-	if (res.status === 401 && await refreshSupabaseSession()) {
-		res = await fetch(SUPABASE_URL + '/rest/v1/rv_judgments', {
+		};
+
+		let res = await fetch(SUPABASE_URL + '/rest/v1/rv_judgments', {
 			method: 'POST',
 			headers: sbHeaders(true),
-			body: JSON.stringify({
-				session_id: sessionId,
-				judge_id: sbSession.user.id,
-				chosen_index: chosenIndex,
-				sri_score: sriScore,
-				judge_notes: judgeNotes
-			})
+			body: JSON.stringify(payload)
 		});
+		if (res.status === 401 && await refreshSupabaseSession()) {
+			res = await fetch(SUPABASE_URL + '/rest/v1/rv_judgments', {
+				method: 'POST',
+				headers: sbHeaders(true),
+				body: JSON.stringify(payload)
+			});
+		}
+		if (!res.ok) {
+			const errTxt = await res.text();
+			if (typeof showToast === 'function') showToast('Judgment failed (' + res.status + '): ' + errTxt.slice(0, 60));
+			if (btn) { btn.disabled = false; btn.textContent = 'Submit Blind Judgment & Unlock'; }
+			return;
+		}
+		await renderRemoteViewingLab();
+		if (typeof showToast === 'function') showToast('Blind judgment recorded! CRV session unlocked.');
+	} catch (err) {
+		if (typeof showToast === 'function') showToast('Error: ' + (err && err.message ? err.message : err));
+		if (btn) { btn.disabled = false; btn.textContent = 'Submit Blind Judgment & Unlock'; }
 	}
-	if (!res.ok) {
-		showToast('Judgment submission failed (' + res.status + ')');
-		return;
-	}
-	showToast('Blind judgment recorded! CRV session unlocked.');
-	renderRemoteViewingLab();
 }
 
 async function renderNewCrvSessionCard(container, seenNames = new Set()) {
