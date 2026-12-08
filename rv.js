@@ -259,11 +259,16 @@ async function renderRemoteViewingLab() {
 function renderBlindJudgeCard(container, session, isBlocking, queueTotal) {
 	const card = document.createElement('div');
 	card.className = 'stat-box';
-	card.style.border = isBlocking ? '2px solid var(--accent)' : '1px solid rgba(255,255,255,0.16)';
+	card.style.border = isBlocking ? '2px solid var(--accent)' : '1.5px solid var(--accent2)';
+	card.style.background = 'linear-gradient(160deg, var(--card-hi), var(--bg-bot))';
 
-	const notice = isBlocking
-		? '<div style="font-size:12px;color:var(--accent);font-weight:700;margin:4px 0 8px;">🔒 1-FOR-1 PROTOCOL GATE: Judge 1 peer trial below to unlock your next CRV session (' + queueTotal + ' peer trial(s) in queue).</div>'
-		: '<div style="font-size:12px;color:var(--sub);margin:4px 0 8px;">Optional Peer Judging (' + queueTotal + ' peer trial(s) awaiting blind evaluation):</div>';
+	const bannerTitle = isBlocking
+		? '👁️ ACTION REQUIRED: JUDGE THIS PEER TRIAL TO UNLOCK YOUR NEXT SESSION'
+		: '👁️ PEER REMOTE VIEWING TRIAL WAITING FOR YOUR BLIND JUDGMENT';
+
+	const bannerSub = isBlocking
+		? 'Before starting another session, please blindly compare the researcher\'s sketch & impressions below against the 4 candidate targets (' + queueTotal + ' peer trial(s) in queue).'
+		: 'Help another researcher verify their session by blindly matching their sketch & impressions below to one of the 4 candidate targets (' + queueTotal + ' awaiting review).';
 
 	const sketchHtml = session.sketch_data
 		? '<div style="margin-top:8px;"><div style="font-size:10px;font-family:var(--font-mono);color:var(--sub);margin-bottom:4px;">STAGE III SKETCH:</div><img src="' + session.sketch_data + '" alt="Peer CRV Sketch" style="max-width:100%;border-radius:8px;border:1px solid rgba(255,255,255,0.18);background:#0c0c10;" /></div>'
@@ -276,7 +281,7 @@ function renderBlindJudgeCard(container, session, isBlocking, queueTotal) {
 		const srcAttr = photoUrl ? 'src="' + photoUrl + '" ' : '';
 		const imgTag = '<img referrerpolicy="no-referrer" data-wiki-title="' + escapeHtml(c.name) + '" ' + srcAttr + 'alt="' + escapeHtml(c.name) + '" onerror="this.removeAttribute(\'src\');hydrateRvPhotos(this.parentElement);" style="width:100%;height:140px;object-fit:cover;border-radius:6px;margin-bottom:6px;border:1px solid rgba(255,255,255,0.14);background:#121218;" />';
 		optionsHtml +=
-			'<label style="display:flex;flex-direction:column;background:var(--bg-bot);padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.14);cursor:pointer;">' +
+			'<label id="rvCandLabel_' + idx + '" style="display:flex;flex-direction:column;background:var(--bg-bot);padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.14);cursor:pointer;">' +
 				imgTag +
 				'<div style="display:flex;align-items:flex-start;gap:8px;">' +
 					'<input type="radio" name="rvJudgeChoice" value="' + idx + '" style="width:auto;margin-top:3px;" />' +
@@ -289,9 +294,13 @@ function renderBlindJudgeCard(container, session, isBlocking, queueTotal) {
 			'</label>';
 	});
 	optionsHtml += '</div>';
+
 	card.innerHTML =
-		'<div class="stat-label">DOUBLE-BLIND PEER JUDGING • COORDINATE ' + escapeHtml(session.coord_code) + '</div>' +
-		notice +
+		'<div style="background:rgba(255,255,255,0.05);border-left:4px solid var(--accent);padding:10px 12px;border-radius:6px;margin-bottom:10px;">' +
+			'<div style="font-size:15px;font-weight:900;color:var(--accent);letter-spacing:0.4px;">' + bannerTitle + '</div>' +
+			'<div style="font-size:12.5px;color:var(--txt);margin-top:4px;line-height:1.45;">' + bannerSub + '</div>' +
+		'</div>' +
+		'<div class="stat-label" style="margin-bottom:6px;">BLIND VIEWER IMPRESSIONS • COORDINATE ' + escapeHtml(session.coord_code) + '</div>' +
 		'<div style="background:var(--bg-bot);padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.08);display:grid;gap:6px;font-size:12.5px;">' +
 			'<div><strong style="color:var(--accent2);">Stage I (Gestalt):</strong> ' + escapeHtml(session.stage1_gestalt || '—') + '</div>' +
 			'<div><strong style="color:var(--accent2);">Stage II (Sensory):</strong> ' + escapeHtml(session.stage2_sensory || '—') + '</div>' +
@@ -299,41 +308,80 @@ function renderBlindJudgeCard(container, session, isBlocking, queueTotal) {
 			'<div><strong style="color:var(--accent2);">Stage IV (Aesthetic):</strong> ' + escapeHtml(session.stage4_aesthetic || '—') + '</div>' +
 			sketchHtml +
 		'</div>' +
-		'<div style="margin-top:10px;display:grid;gap:8px;">' +
-			'<div style="font-size:11px;font-family:var(--font-mono);color:var(--accent);">1. SELECT WHICH CANDIDATE TARGET BEST MATCHES THE VIEWER\'S IMPRESSIONS:</div>' +
+		'<div style="margin-top:12px;display:grid;gap:8px;">' +
+			'<div style="font-size:11.5px;font-weight:800;font-family:var(--font-mono);color:var(--accent);">STEP 1 • SELECT WHICH CANDIDATE BEST MATCHES THE SKETCH &amp; IMPRESSIONS:</div>' +
 			optionsHtml +
-			'<div style="font-size:11px;font-family:var(--font-mono);color:var(--accent);margin-top:4px;">2. RATE OVERALL CORRESPONDENCE (SRI 0–7 QUALITATIVE SCALE):</div>' +
-			'<select id="rvJudgeSriScore">' +
-				'<option value="0">0 — Essentially no correspondence</option>' +
-				'<option value="1">1 — Very weak / isolated elemental overlap</option>' +
-				'<option value="2">2 — Weak correspondence with minor sensory match</option>' +
-				'<option value="3">3 — Mixture of correct and incorrect elements</option>' +
-				'<option value="4">4 — Good correspondence with several matchable elements</option>' +
-				'<option value="5">5 — Strong correspondence with clear structural &amp; sensory match</option>' +
-				'<option value="6">6 — Very strong correspondence (nearly complete match)</option>' +
-				'<option value="7">7 — Virtually complete / unmistakable direct hit</option>' +
-			'</select>' +
-			'<input type="text" id="rvJudgeNotes" maxlength="400" placeholder="Optional blind judging notes for the viewer..." />' +
-			'<button class="primary" onclick="submitBlindJudgment(\'' + session.id + '\')">Submit Blind Judgment &amp; Unlock</button>' +
-		'</div>';
+			'<button class="primary" id="btnLockJudgePick">Lock Choice &amp; Reveal True Target</button>' +
+		'</div>' +
+		'<div id="rvStep2RevealBox" style="display:none;margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,0.14);gap:8px;"></div>';
 
 	container.appendChild(card);
 	hydrateRvPhotos(card);
+
+	const lockBtn = document.getElementById('btnLockJudgePick');
+	if (lockBtn) {
+		lockBtn.onclick = () => {
+			const picked = document.querySelector('input[name="rvJudgeChoice"]:checked');
+			if (!picked) {
+				if (typeof showToast === 'function') showToast('Please select one of the 4 candidate images first');
+				return;
+			}
+			const chosenIdx = parseInt(picked.value, 10);
+			const trueIdx = session.target_index;
+			const trueCand = cands[trueIdx] || { name: 'Candidate ' + String.fromCharCode(65 + trueIdx), coords: '', cues: '' };
+			const isHit = (chosenIdx === trueIdx);
+
+			document.querySelectorAll('input[name="rvJudgeChoice"]').forEach((r, i) => {
+				r.disabled = true;
+				const lbl = document.getElementById('rvCandLabel_' + i);
+				if (!lbl) return;
+				if (i === trueIdx) {
+					lbl.style.border = '2px solid var(--ok)';
+					lbl.style.boxShadow = '0 0 12px rgba(72, 214, 120, 0.25)';
+				} else if (i === chosenIdx) {
+					lbl.style.border = '2px solid var(--accent)';
+				} else {
+					lbl.style.opacity = '0.55';
+				}
+			});
+			lockBtn.style.display = 'none';
+
+			const revealBox = document.getElementById('rvStep2RevealBox');
+			revealBox.style.display = 'grid';
+			revealBox.innerHTML =
+				'<div style="background:var(--bg-bot);padding:10px 12px;border-radius:8px;border:1.5px solid ' + (isHit ? 'var(--ok)' : 'var(--accent)') + ';">' +
+					'<div style="font-size:13px;font-weight:900;color:' + (isHit ? 'var(--ok)' : 'var(--accent)') + ';">' +
+						(isHit ? '✓ DIRECT HIT! You matched the viewer\'s true target!' : 'TRUE TARGET REVEALED: Candidate ' + String.fromCharCode(65 + trueIdx) + ' — ' + escapeHtml(trueCand.name)) +
+					'</div>' +
+					'<div style="font-size:12px;color:var(--txt);margin-top:3px;"><strong>Actual Target:</strong> ' + escapeHtml(trueCand.name) + (trueCand.coords ? ' (' + escapeHtml(trueCand.coords) + ')' : '') + '</div>' +
+					'<div style="font-size:11.5px;color:var(--sub);margin-top:2px;">' + escapeHtml(trueCand.cues || '') + '</div>' +
+				'</div>' +
+				'<div style="font-size:11.5px;font-weight:800;font-family:var(--font-mono);color:var(--accent);margin-top:4px;">STEP 2 • NOW THAT YOU SEE THE TRUE TARGET, RATE OVERALL CORRESPONDENCE (TAKING ALL NOTES &amp; SKETCH INTO ACCOUNT):</div>' +
+				'<select id="rvJudgeSriScore">' +
+					'<option value="0">0 — Essentially no correspondence</option>' +
+					'<option value="1">1 — Very weak / isolated elemental overlap</option>' +
+					'<option value="2">2 — Weak correspondence with minor sensory match</option>' +
+					'<option value="3">3 — Mixture of correct and incorrect elements</option>' +
+					'<option value="4">4 — Good correspondence with several matchable elements</option>' +
+					'<option value="5">5 — Strong correspondence with clear structural &amp; sensory match</option>' +
+					'<option value="6">6 — Very strong correspondence (nearly complete match)</option>' +
+					'<option value="7">7 — Virtually complete / unmistakable direct hit</option>' +
+				'</select>' +
+				'<input type="text" id="rvJudgeNotes" maxlength="400" placeholder="Optional feedback for the viewer on what matched..." />' +
+				'<button class="primary" id="btnFinalSubmitJudgment">Submit Final Rating &amp; Unlock</button>';
+
+			document.getElementById('btnFinalSubmitJudgment').onclick = () => submitBlindJudgment(session.id, chosenIdx);
+		};
+	}
 }
 
-async function submitBlindJudgment(sessionId) {
-	const picked = document.querySelector('input[name="rvJudgeChoice"]:checked');
-	if (!picked) {
-		if (typeof showToast === 'function') showToast('Please select one of the 4 candidate targets first');
-		return;
-	}
-	const btn = document.querySelector('#rvLabContainer button.primary');
+async function submitBlindJudgment(sessionId, chosenIndex) {
+	const btn = document.getElementById('btnFinalSubmitJudgment');
 	if (btn) {
 		btn.disabled = true;
-		btn.textContent = 'Submitting Blind Judgment...';
+		btn.textContent = 'Submitting Final Rating...';
 	}
 	try {
-		const chosenIndex = parseInt(picked.value, 10);
 		const sriScore = parseInt(document.getElementById('rvJudgeSriScore').value, 10);
 		const judgeNotes = document.getElementById('rvJudgeNotes').value.trim();
 
@@ -360,14 +408,14 @@ async function submitBlindJudgment(sessionId) {
 		if (!res.ok) {
 			const errTxt = await res.text();
 			if (typeof showToast === 'function') showToast('Judgment failed (' + res.status + '): ' + errTxt.slice(0, 60));
-			if (btn) { btn.disabled = false; btn.textContent = 'Submit Blind Judgment & Unlock'; }
+			if (btn) { btn.disabled = false; btn.textContent = 'Submit Final Rating & Unlock'; }
 			return;
 		}
 		await renderRemoteViewingLab();
-		if (typeof showToast === 'function') showToast('Blind judgment recorded! CRV session unlocked.');
+		if (typeof showToast === 'function') showToast('Blind judgment & SRI rating recorded!');
 	} catch (err) {
 		if (typeof showToast === 'function') showToast('Error: ' + (err && err.message ? err.message : err));
-		if (btn) { btn.disabled = false; btn.textContent = 'Submit Blind Judgment & Unlock'; }
+		if (btn) { btn.disabled = false; btn.textContent = 'Submit Final Rating & Unlock'; }
 	}
 }
 
@@ -526,7 +574,7 @@ function renderMyCrvHistory(container, mySessions, allJudgments) {
 	if (!mySessions.length) return;
 	const box = document.createElement('div');
 	box.className = 'stat-box';
-	box.innerHTML = '<div class="stat-label" style="margin-bottom:8px;">MY CRV SESSION LOG &amp; TARGET REVEALS (' + mySessions.length + ')</div>';
+	box.innerHTML = '<div class="stat-label" style="margin-bottom:8px;">MY CRV SESSION LOG &amp; TARGET REVEALS (' + mySessions.length + ') — TAP ANY SESSION FOR FULL REPORT</div>';
 
 	mySessions.forEach(s => {
 		const dt = new Date(s.created_at).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' });
@@ -536,21 +584,75 @@ function renderMyCrvHistory(container, mySessions, allJudgments) {
 
 		const row = document.createElement('div');
 		row.className = 'diary-entry';
-		row.style.marginBottom = '8px';
+		row.style.cssText = 'margin-bottom:10px;cursor:pointer;transition:border-color 0.15s;';
+
+		const impressionsHtml =
+			'<div style="background:var(--bg-bot);padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.08);display:grid;gap:5px;font-size:12px;margin-top:8px;">' +
+				'<div style="font-size:10px;font-family:var(--font-mono);color:var(--accent);">YOUR RECORDED STARGATE IMPRESSIONS:</div>' +
+				'<div><strong style="color:var(--accent2);">Stage I (Gestalt):</strong> ' + escapeHtml(s.stage1_gestalt || '—') + '</div>' +
+				'<div><strong style="color:var(--accent2);">Stage II (Sensory):</strong> ' + escapeHtml(s.stage2_sensory || '—') + '</div>' +
+				'<div><strong style="color:var(--accent2);">Stage III (Dimensional):</strong> ' + escapeHtml(s.stage3_dimensional || '—') + '</div>' +
+				'<div><strong style="color:var(--accent2);">Stage IV (Aesthetic):</strong> ' + escapeHtml(s.stage4_aesthetic || '—') + '</div>' +
+			'</div>';
 
 		if (jCount === 0) {
+			const sketchOnly = s.sketch_data
+				? '<div style="margin-top:8px;"><div style="font-size:10px;font-family:var(--font-mono);color:var(--sub);margin-bottom:3px;">YOUR STAGE III SKETCH:</div><img src="' + s.sketch_data + '" alt="My CRV Sketch" style="max-width:100%;max-height:160px;border-radius:8px;border:1px solid rgba(255,255,255,0.2);background:#0c0c10;" /></div>'
+				: '';
+
 			row.innerHTML =
-				'<div class="diary-meta"><span><strong>' + escapeHtml(s.coord_code) + '</strong> • ' + dt + '</span><span style="color:var(--accent);">⏳ AWAITING BLIND PEER JUDGE</span></div>' +
-				'<div style="font-size:12px;color:var(--sub);">Target location remains sealed until at least 1 peer researcher completes blind judging.</div>';
+				'<div class="diary-meta"><span><strong>' + escapeHtml(s.coord_code) + '</strong> • ' + dt + '</span><span style="color:var(--accent);">⏳ AWAITING BLIND PEER JUDGE (TAP TO VIEW NOTES)</span></div>' +
+				'<div style="font-size:12px;color:var(--sub);">Target photo &amp; location remain sealed until at least 1 peer researcher completes blind judging.</div>' +
+				'<div class="crv-detail-drawer" style="display:none;">' + impressionsHtml + sketchOnly + '</div>';
 		} else {
 			const sJudgments = allJudgments.filter(j => j.session_id === s.id);
-			const notesList = sJudgments.filter(j => j.judge_notes).map(j => '“' + escapeHtml(j.judge_notes) + '”').join(' • ');
+			const photoUrl = getTargetPhotoUrl(trueTarget);
+			const srcAttr = photoUrl ? 'src="' + photoUrl + '" ' : '';
+			const targetImgHtml = '<div><div style="font-size:10px;font-family:var(--font-mono);color:var(--accent);margin-bottom:3px;">TRUE TARGET PHOTO:</div><img referrerpolicy="no-referrer" data-wiki-title="' + escapeHtml(trueTarget.name) + '" ' + srcAttr + 'alt="' + escapeHtml(trueTarget.name) + '" style="width:100%;height:165px;object-fit:cover;border-radius:8px;border:1px solid var(--accent);background:#121218;" /></div>';
+			const sketchImgHtml = s.sketch_data
+				? '<div><div style="font-size:10px;font-family:var(--font-mono);color:var(--sub);margin-bottom:3px;">YOUR STAGE III SKETCH:</div><img src="' + s.sketch_data + '" alt="My CRV Sketch" style="width:100%;height:165px;object-fit:contain;border-radius:8px;border:1px solid rgba(255,255,255,0.2);background:#0c0c10;" /></div>'
+				: '';
+
+			let judgmentsHtml = '<div style="margin-top:8px;display:grid;gap:6px;"><div style="font-size:10px;font-family:var(--font-mono);color:var(--accent2);">BLIND PEER JUDGMENT BREAKDOWN:</div>';
+			sJudgments.forEach((j, idx) => {
+				const pickedCand = cands[j.chosen_index] || { name: 'Candidate ' + String.fromCharCode(65 + j.chosen_index) };
+				const isMatch = (j.chosen_index === s.target_index);
+				const matchBadge = isMatch
+					? '<span style="color:var(--ok);font-weight:800;">✓ DIRECT HIT (Matched True Target)</span>'
+					: '<span style="color:var(--sub);">Picked Candidate ' + String.fromCharCode(65 + j.chosen_index) + ': ' + escapeHtml(pickedCand.name) + '</span>';
+				judgmentsHtml +=
+					'<div style="background:var(--bg-bot);padding:8px 10px;border-radius:8px;border:1px solid rgba(255,255,255,0.1);font-size:12px;">' +
+						'<div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;">' +
+							'<span><strong>Judge #' + (idx + 1) + ':</strong> ' + matchBadge + '</span>' +
+							'<span style="color:var(--accent);font-weight:800;">SRI Score: ' + j.sri_score + ' / 7</span>' +
+						'</div>' +
+						(j.judge_notes ? '<div style="color:var(--txt);margin-top:4px;font-style:italic;">“' + escapeHtml(j.judge_notes) + '”</div>' : '') +
+					'</div>';
+			});
+			judgmentsHtml += '</div>';
+
 			row.innerHTML =
-				'<div class="diary-meta"><span><strong>' + escapeHtml(s.coord_code) + '</strong> • ' + dt + '</span><span style="color:var(--ok);">✓ JUDGED (' + jCount + 'x) • AVG SRI: ' + s.avg_sri_score + '/7 • HITS: ' + s.hit_count + '/' + jCount + '</span></div>' +
-				'<div style="font-size:13px;font-weight:800;color:var(--accent);margin-top:4px;">REVEALED TARGET: ' + escapeHtml(trueTarget.name) + ' (' + escapeHtml(trueTarget.coords) + ')</div>' +
+				'<div class="diary-meta"><span><strong>' + escapeHtml(s.coord_code) + '</strong> • ' + dt + '</span><span style="color:var(--ok);">✓ JUDGED (' + jCount + 'x) • AVG SRI: ' + s.avg_sri_score + '/7 • HITS: ' + s.hit_count + '/' + jCount + ' ▾</span></div>' +
+				'<div style="font-size:13.5px;font-weight:800;color:var(--accent);margin-top:4px;">REVEALED TARGET: ' + escapeHtml(trueTarget.name) + ' (' + escapeHtml(trueTarget.coords) + ')</div>' +
 				'<div style="font-size:11.5px;color:var(--sub);margin-top:2px;">Category: ' + escapeHtml(trueTarget.category) + ' • ' + escapeHtml(trueTarget.cues) + '</div>' +
-				(notesList ? '<div style="font-size:11.5px;color:var(--accent2);margin-top:4px;">Judge Feedback: ' + notesList + '</div>' : '');
+				'<div class="crv-detail-drawer" style="display:none;margin-top:8px;">' +
+					'<div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(190px, 1fr));gap:8px;">' +
+						targetImgHtml +
+						sketchImgHtml +
+					'</div>' +
+					impressionsHtml +
+					judgmentsHtml +
+				'</div>';
 		}
+
+		row.onclick = () => {
+			const drawer = row.querySelector('.crv-detail-drawer');
+			if (!drawer) return;
+			const opening = drawer.style.display === 'none';
+			drawer.style.display = opening ? 'block' : 'none';
+			if (opening) hydrateRvPhotos(drawer);
+		};
+
 		box.appendChild(row);
 	});
 
