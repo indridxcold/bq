@@ -29,6 +29,33 @@ const STARGATE_TARGETS = [
 
 let rvCanvasStrokes = [];
 let rvIsDrawing = false;
+let rvBrushColor = '#4cc9f0';
+
+function getTargetPhotoUrl(cand) {
+	if (cand && cand.img) return cand.img;
+	const match = STARGATE_TARGETS.find(t => t.name === (cand && cand.name));
+	return match ? match.img : '';
+}
+
+async function hydrateRvPhotos(rootEl) {
+	if (!rootEl) return;
+	const imgs = rootEl.querySelectorAll('img[data-wiki-title]');
+	for (const imgEl of imgs) {
+		const title = imgEl.getAttribute('data-wiki-title');
+		if (!title) continue;
+		if (imgEl.getAttribute('src') && imgEl.complete && imgEl.naturalWidth > 0) continue;
+		try {
+			const res = await fetch('https://wikipedia.org' + encodeURIComponent(title) + '&prop=pageimages&pithumbsize=640&format=json&origin=*');
+			if (!res.ok) continue;
+			const data = await res.json();
+			const pages = data && data.query && data.query.pages ? Object.values(data.query.pages) : [];
+			if (pages[0] && pages[0].thumbnail && pages[0].thumbnail.source) {
+				imgEl.src = pages[0].thumbnail.source;
+				imgEl.style.display = 'block';
+			}
+		} catch (e) {}
+	}
+}
 
 function qRandInt(max) {
 	const arr = new Uint32Array(1);
@@ -220,18 +247,24 @@ function renderBlindJudgeCard(container, session, isBlocking, queueTotal) {
 		: '';
 
 	const cands = Array.isArray(session.candidates) ? session.candidates : [];
-	let optionsHtml = '';
+	let optionsHtml = '<div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(230px, 1fr));gap:10px;">';
 	cands.forEach((c, idx) => {
+		const photoUrl = getTargetPhotoUrl(c);
+		const imgTag = '<img data-wiki-title="' + escapeHtml(c.name) + '" src="' + photoUrl + '" alt="' + escapeHtml(c.name) + '" onerror="this.removeAttribute(\'src\');hydrateRvPhotos(this.parentElement);" style="width:100%;height:140px;object-fit:cover;border-radius:6px;margin-bottom:6px;border:1px solid rgba(255,255,255,0.14);background:#121218;" />';
 		optionsHtml +=
-			'<label style="display:flex;align-items:flex-start;gap:8px;background:var(--bg-bot);padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.1);cursor:pointer;">' +
-				'<input type="radio" name="rvJudgeChoice" value="' + idx + '" style="width:auto;margin-top:3px;" />' +
-				'<div>' +
-					'<div style="font-weight:800;font-size:13px;color:var(--txt);">Candidate ' + String.fromCharCode(65 + idx) + ': ' + escapeHtml(c.name) + ' <span style="font-size:11px;color:var(--accent2);">(' + escapeHtml(c.category) + ')</span></div>' +
-					'<div style="font-size:11.5px;color:var(--sub);margin-top:2px;">Key Features: ' + escapeHtml(c.cues) + '</div>' +
+			'<label style="display:flex;flex-direction:column;background:var(--bg-bot);padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.14);cursor:pointer;">' +
+				imgTag +
+				'<div style="display:flex;align-items:flex-start;gap:8px;">' +
+					'<input type="radio" name="rvJudgeChoice" value="' + idx + '" style="width:auto;margin-top:3px;" />' +
+					'<div>' +
+						'<div style="font-weight:800;font-size:13px;color:var(--txt);">Candidate ' + String.fromCharCode(65 + idx) + ': ' + escapeHtml(c.name) + '</div>' +
+						'<div style="font-size:11px;color:var(--accent2);margin-top:1px;">' + escapeHtml(c.category) + '</div>' +
+						'<div style="font-size:11px;color:var(--sub);margin-top:3px;line-height:1.35;">Key Features: ' + escapeHtml(c.cues) + '</div>' +
+					'</div>' +
 				'</div>' +
 			'</label>';
 	});
-
+	optionsHtml += '</div>';
 	card.innerHTML =
 		'<div class="stat-label">DOUBLE-BLIND PEER JUDGING • COORDINATE ' + escapeHtml(session.coord_code) + '</div>' +
 		notice +
@@ -261,6 +294,7 @@ function renderBlindJudgeCard(container, session, isBlocking, queueTotal) {
 		'</div>';
 
 	container.appendChild(card);
+	hydrateRvPhotos(card);
 }
 
 async function submitBlindJudgment(sessionId) {
