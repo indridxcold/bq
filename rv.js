@@ -336,14 +336,14 @@ function renderBlindJudgeCard(container, session, isBlocking, queueTotal) {
 				const lbl = document.getElementById('rvCandLabel_' + i);
 				if (!lbl) return;
 				if (i === trueIdx) {
-					lbl.style.border = '2px solid var(--ok)';
-					lbl.style.boxShadow = '0 0 12px rgba(72, 214, 120, 0.25)';
-				} else if (i === chosenIdx) {
-					lbl.style.border = '2px solid var(--accent)';
+					lbl.style.border = '2.5px solid #2ee578';
+					lbl.style.boxShadow = '0 0 14px rgba(46, 229, 120, 0.35)';
 				} else {
-					lbl.style.opacity = '0.55';
+					lbl.style.border = '1px solid rgba(255,255,255,0.12)';
+					lbl.style.opacity = '0.5';
 				}
 			});
+
 			lockBtn.style.display = 'none';
 
 			const revealBox = document.getElementById('rvStep2RevealBox');
@@ -462,12 +462,14 @@ async function renderNewCrvSessionCard(container, seenNames = new Set()) {
 				const s2 = document.getElementById('crvStage2').value.trim();
 				const s3 = document.getElementById('crvStage3').value.trim();
 				const s4 = document.getElementById('crvStage4').value.trim();
-				if (!s1 && !s2 && !s3 && !rvCanvasStrokes.length) {
-					showToast('Please record at least one stage impression or sketch first');
-					submitBtn.disabled = false;
-					submitBtn.textContent = 'Lock & Submit Blind CRV Session';
-					return;
-				}
+					const totalChars = (s1 + s2 + s3 + s4).length;
+					if (totalChars < 10 && rvCanvasStrokes.length < 15) {
+						showToast('Please enter your impressions (at least 10 characters) or draw a sketch first');
+						submitBtn.disabled = false;
+						submitBtn.textContent = 'Lock & Submit Blind CRV Session';
+						return;
+					}
+
 				const canvas = document.getElementById('crvSketchCanvas');
 				const sketchData = (rvCanvasStrokes.length > 0 && canvas) ? canvas.toDataURL('image/png') : '';
 
