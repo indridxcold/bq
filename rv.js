@@ -419,11 +419,52 @@ async function submitBlindJudgment(sessionId, chosenIndex) {
 	}
 }
 
+function setCrvBrushColor(hex, btnEl) {
+	rvBrushColor = hex;
+	document.querySelectorAll('.crv-swatch').forEach(b => {
+		b.style.outline = 'none';
+		b.style.transform = 'scale(1)';
+	});
+	if (btnEl) {
+		btnEl.style.outline = '2px solid #ffffff';
+		btnEl.style.transform = 'scale(1.18)';
+	}
+}
+
+function updateCrvSubmitState() {
+	const btn = document.getElementById('btnSubmitCrv');
+	const hint = document.getElementById('crvSubmitHint');
+	if (!btn) return;
+	const s1 = (document.getElementById('crvStage1')?.value || '').trim();
+	const s2 = (document.getElementById('crvStage2')?.value || '').trim();
+	const s3 = (document.getElementById('crvStage3')?.value || '').trim();
+	const s4 = (document.getElementById('crvStage4')?.value || '').trim();
+	const ready = ((s1 + s2 + s3 + s4).length >= 10 || rvCanvasStrokes.length >= 12);
+	btn.disabled = !ready;
+	btn.style.opacity = ready ? '1' : '0.45';
+	btn.style.cursor = ready ? 'pointer' : 'not-allowed';
+	if (hint) {
+		hint.textContent = ready
+			? 'Ready to lock & submit blind session.'
+			: 'Enter at least 10 characters of impressions or draw a sketch to unlock submission.';
+	}
+}
+
 async function renderNewCrvSessionCard(container, seenNames = new Set()) {
 	const packet = await generateCrvTrialPacket(seenNames);
 	const card = document.createElement('div');
 	card.className = 'stat-box';
 	card.style.borderColor = 'var(--accent)';
+
+	const swatches = [
+		{ hex: '#4cc9f0', label: 'Cyan / Water' },
+		{ hex: '#ffca3a', label: 'Gold / Light' },
+		{ hex: '#ff595e', label: 'Red / Heat & Structure' },
+		{ hex: '#8ac926', label: 'Green / Nature' },
+		{ hex: '#f8f9fa', label: 'White / Outline' }
+	].map((s, i) =>
+		'<button type="button" class="crv-swatch" title="' + s.label + '" onclick="setCrvBrushColor(\'' + s.hex + '\', this)" style="width:22px;height:22px;border-radius:50%;padding:0;background:' + s.hex + ';border:1px solid rgba(0,0,0,0.6);cursor:pointer;' + (i === 0 ? 'outline:2px solid #ffffff;transform:scale(1.18);' : '') + '"></button>'
+	).join('');
 
 	card.innerHTML =
 		'<div class="stat-label">NEW BLIND TARGET SESSION • STARGATE CRV PROTOCOL</div>' +
@@ -435,18 +476,22 @@ async function renderNewCrvSessionCard(container, seenNames = new Set()) {
 			'Clear your mind, focus on coordinate <strong>' + packet.coordCode + '</strong>, and record your raw sensory impressions below without guessing names. After submitting, a peer researcher will judge your session blindly before the true target coordinate is revealed.' +
 		'</p>' +
 		'<div style="display:grid;gap:8px;">' +
-			'<input type="text" id="crvStage1" maxlength="280" placeholder="Stage I (Gestalt / First Flash): e.g. Land, water, tall structure, motion, open void..." />' +
-			'<textarea id="crvStage2" rows="2" maxlength="900" placeholder="Stage II (Sensory): Colors, temperatures, textures, sounds, smells..."></textarea>' +
-			'<textarea id="crvStage3" rows="2" maxlength="900" placeholder="Stage III (Dimensional): Shapes, angles, scale, vertical vs. flat, enclosed vs. open..."></textarea>' +
+			'<input type="text" id="crvStage1" maxlength="280" oninput="updateCrvSubmitState()" placeholder="Stage I (Gestalt / First Flash): e.g. Land, water, tall structure, motion, open void..." />' +
+			'<textarea id="crvStage2" rows="2" maxlength="900" oninput="updateCrvSubmitState()" placeholder="Stage II (Sensory): Colors, temperatures, textures, sounds, smells..."></textarea>' +
+			'<textarea id="crvStage3" rows="2" maxlength="900" oninput="updateCrvSubmitState()" placeholder="Stage III (Dimensional): Shapes, angles, scale, vertical vs. flat, enclosed vs. open..."></textarea>' +
 			'<div>' +
-				'<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">' +
-					'<span style="font-size:11px;font-family:var(--font-mono);color:var(--sub);">STAGE III SKETCHPAD (DRAW SHAPES / CONTOURS):</span>' +
-					'<button type="button" class="ghost" style="padding:3px 8px;font-size:11px;" onclick="clearCrvSketchpad()">Clear Sketch</button>' +
+				'<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;">' +
+					'<span style="font-size:11px;font-family:var(--font-mono);color:var(--sub);">STAGE III MULTI-COLOR SKETCHPAD:</span>' +
+					'<div style="display:flex;align-items:center;gap:7px;">' +
+						swatches +
+						'<button type="button" class="ghost" style="padding:3px 8px;font-size:11px;margin-left:4px;" onclick="clearCrvSketchpad()">Clear</button>' +
+					'</div>' +
 				'</div>' +
-				'<canvas id="crvSketchCanvas" width="480" height="190" style="width:100%;height:160px;background:#0c0c10;border:1px solid rgba(255,255,255,0.2);border-radius:8px;touch-action:none;cursor:crosshair;display:block;"></canvas>' +
+				'<canvas id="crvSketchCanvas" width="480" height="190" style="width:100%;height:170px;background:#0c0c10;border:1px solid rgba(255,255,255,0.2);border-radius:8px;touch-action:none;cursor:crosshair;display:block;"></canvas>' +
 			'</div>' +
-			'<input type="text" id="crvStage4" maxlength="550" placeholder="Stage IV (Aesthetic / Emotional Impact): Calm, vast, ancient, energetic, cold..." />' +
-			'<button class="primary" id="btnSubmitCrv">Lock &amp; Submit Blind CRV Session</button>' +
+			'<input type="text" id="crvStage4" maxlength="550" oninput="updateCrvSubmitState()" placeholder="Stage IV (Aesthetic / Emotional Impact): Calm, vast, ancient, energetic, cold..." />' +
+			'<button class="primary" id="btnSubmitCrv" disabled style="opacity:0.45;cursor:not-allowed;">Lock &amp; Submit Blind CRV Session</button>' +
+			'<div id="crvSubmitHint" style="font-size:11px;color:var(--sub);text-align:center;">Enter at least 10 characters of impressions or draw a sketch to unlock submission.</div>' +
 		'</div>';
 
 	container.appendChild(card);
@@ -455,21 +500,17 @@ async function renderNewCrvSessionCard(container, seenNames = new Set()) {
 	const submitBtn = document.getElementById('btnSubmitCrv');
 	if (submitBtn) {
 		submitBtn.onclick = async () => {
+			const s1 = document.getElementById('crvStage1').value.trim();
+			const s2 = document.getElementById('crvStage2').value.trim();
+			const s3 = document.getElementById('crvStage3').value.trim();
+			const s4 = document.getElementById('crvStage4').value.trim();
+			if ((s1 + s2 + s3 + s4).length < 10 && rvCanvasStrokes.length < 12) {
+				updateCrvSubmitState();
+				return;
+			}
 			submitBtn.disabled = true;
 			submitBtn.textContent = 'Submitting Blind Session...';
 			try {
-				const s1 = document.getElementById('crvStage1').value.trim();
-				const s2 = document.getElementById('crvStage2').value.trim();
-				const s3 = document.getElementById('crvStage3').value.trim();
-				const s4 = document.getElementById('crvStage4').value.trim();
-					const totalChars = (s1 + s2 + s3 + s4).length;
-					if (totalChars < 10 && rvCanvasStrokes.length < 15) {
-						showToast('Please enter your impressions (at least 10 characters) or draw a sketch first');
-						submitBtn.disabled = false;
-						submitBtn.textContent = 'Lock & Submit Blind CRV Session';
-						return;
-					}
-
 				const canvas = document.getElementById('crvSketchCanvas');
 				const sketchData = (rvCanvasStrokes.length > 0 && canvas) ? canvas.toDataURL('image/png') : '';
 
@@ -499,15 +540,17 @@ async function renderNewCrvSessionCard(container, seenNames = new Set()) {
 				}
 				if (!res.ok) {
 					const errTxt = await res.text();
-					showToast('Save failed (' + res.status + '): ' + errTxt.slice(0, 60));
+					const hint = document.getElementById('crvSubmitHint');
+					if (hint) hint.textContent = 'Save failed (' + res.status + '): ' + errTxt.slice(0, 60);
 					submitBtn.disabled = false;
 					submitBtn.textContent = 'Lock & Submit Blind CRV Session';
 					return;
 				}
-				renderRemoteViewingLab();
+				await renderRemoteViewingLab();
 				if (typeof showToast === 'function') showToast('CRV session ' + packet.coordCode + ' locked & submitted!');
 			} catch (err) {
-				showToast('Error: ' + (err && err.message ? err.message : err));
+				const hint = document.getElementById('crvSubmitHint');
+				if (hint) hint.textContent = 'Error: ' + (err && err.message ? err.message : err);
 				submitBtn.disabled = false;
 				submitBtn.textContent = 'Lock & Submit Blind CRV Session';
 			}
@@ -521,6 +564,7 @@ function initCrvSketchpad() {
 	const ctx = canvas.getContext('2d');
 	rvCanvasStrokes = [];
 	rvIsDrawing = false;
+	rvBrushColor = '#4cc9f0';
 
 	const getPos = (e) => {
 		const rect = canvas.getBoundingClientRect();
@@ -536,16 +580,17 @@ function initCrvSketchpad() {
 		e.preventDefault();
 		rvIsDrawing = true;
 		const p = getPos(e);
-		ctx.fillStyle = '#4cc9f0';
-		ctx.strokeStyle = '#4cc9f0';
+		ctx.fillStyle = rvBrushColor;
+		ctx.strokeStyle = rvBrushColor;
 		ctx.lineWidth = 2.5;
 		ctx.lineCap = 'round';
 		ctx.beginPath();
-		ctx.arc(p.x, p.y, 1.5, 0, Math.PI * 2);
+		ctx.arc(p.x, p.y, 1.8, 0, Math.PI * 2);
 		ctx.fill();
 		ctx.beginPath();
 		ctx.moveTo(p.x, p.y);
 		rvCanvasStrokes.push(p);
+		updateCrvSubmitState();
 	};
 	const move = (e) => {
 		if (!rvIsDrawing) return;
@@ -554,6 +599,7 @@ function initCrvSketchpad() {
 		ctx.lineTo(p.x, p.y);
 		ctx.stroke();
 		rvCanvasStrokes.push(p);
+		if (rvCanvasStrokes.length === 12) updateCrvSubmitState();
 	};
 	const end = () => { rvIsDrawing = false; };
 
@@ -570,6 +616,7 @@ function clearCrvSketchpad() {
 	if (!canvas) return;
 	canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
 	rvCanvasStrokes = [];
+	updateCrvSubmitState();
 }
 
 function renderMyCrvHistory(container, mySessions, allJudgments) {
