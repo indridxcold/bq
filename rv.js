@@ -46,7 +46,7 @@ async function hydrateRvPhotos(rootEl) {
 		const curSrc = imgEl.getAttribute('src');
 		if (curSrc && curSrc.startsWith('http') && imgEl.complete && imgEl.naturalWidth > 0) continue;
 		try {
-			const api = new URL('https://wikipedia.org');
+			const api = new URL('https://en.wikipedia.org');
 			api.pathname = '/w/api.php';
 			api.searchParams.set('action', 'query');
 			api.searchParams.set('generator', 'search');
@@ -100,7 +100,7 @@ function formatCoordPair(lat, lon) {
 }
 
 async function fetchCategoryTarget(catObj, seenSet) {
-	const api = new URL('https://wikipedia.org');
+	const api = new URL('https://en.wikipedia.org');
 	api.pathname = '/w/api.php';
 	api.searchParams.set('action', 'query');
 	api.searchParams.set('generator', 'categorymembers');
